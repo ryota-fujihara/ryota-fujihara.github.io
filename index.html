@@ -2,15 +2,149 @@
 <html lang="ja">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex">
-<title>準備中</title>
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<title>きらめきカルテ｜介護・福祉で働く人のキャリアカルテ</title>
+<meta name="description" content="介護・福祉で働く人のための無料のキャリアカルテ。10の問いに答えると、大切にしていること・強み・ありたい姿がその場でカルテになります。登録不要、回答はどこにも送られません。">
+<meta property="og:title" content="きらめきカルテ｜介護・福祉で働く人のキャリアカルテ">
+<meta property="og:description" content="10の問いに答えると、あなたの働き方が、あなたの言葉でカルテになります。無料・登録不要。">
+<meta property="og:type" content="website">
+<meta name="theme-color" content="#ffffff">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Shippori+Mincho:wght@500;600&family=Zen+Kaku+Gothic+New:wght@400;500;700&display=swap" rel="stylesheet">
 <style>
-  body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;font-family:"Hiragino Sans","Noto Sans JP",sans-serif;background:#fff;color:#333}
-  p{font-size:18px;letter-spacing:.05em}
+:root{
+  --paper:#ffffff;
+  --mist:#f5f7f9;
+  --ink:#1f2a37;
+  --sumi:#5f6b78;
+  --rule:#e2e6ea;
+  --focus:#3a7bd5;
+  --light:linear-gradient(90deg,#86d5e8 0%,#b8a9f0 35%,#f2b6c6 68%,#f4d48a 100%);
+  --sans:"Zen Kaku Gothic New","Hiragino Sans","Noto Sans JP",sans-serif;
+  --serif:"Shippori Mincho","Hiragino Mincho ProN","Yu Mincho",serif;
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--paper);color:var(--ink);font-family:var(--sans);font-size:17px;line-height:1.85;letter-spacing:.02em}
+button,input,textarea{font:inherit;color:inherit}
+a{color:inherit}
+:focus-visible{outline:3px solid var(--focus);outline-offset:3px;border-radius:6px}
+.wrap{max-width:34rem;margin:0 auto;padding:0 1.4rem}
+[hidden]{display:none!important}
+
+/* the one signature: a thin line of refracted light */
+.lightline{height:3px;background:var(--light);border-radius:3px}
+.progress{position:sticky;top:0;z-index:5;background:var(--paper);padding-top:env(safe-area-inset-top)}
+.progress .track{height:3px;background:var(--rule)}
+.progress .bar{height:3px;background:var(--light);width:0;transition:width .5s ease}
+
+/* intro */
+.intro{min-height:100svh;display:flex;flex-direction:column;justify-content:center;padding:3rem 0 2.5rem}
+.intro .name{font-size:.95rem;color:var(--sumi);margin:0 0 2.2rem}
+.intro h1{font-family:var(--serif);font-weight:600;font-size:clamp(1.9rem,7.4vw,2.6rem);line-height:1.55;letter-spacing:.06em;margin:0 0 1.6rem}
+.intro .lightline{width:4.5rem;margin:0 0 1.8rem}
+.intro p{margin:0 0 1rem;color:var(--ink)}
+.promise{list-style:none;padding:0;margin:1.6rem 0 2.4rem;color:var(--sumi);font-size:.95rem}
+.promise li{padding:.15rem 0}
+.promise li::before{content:"";display:inline-block;width:.5rem;height:.5rem;border-radius:50%;background:var(--light);margin-right:.7rem;vertical-align:.1em}
+
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:.5rem;min-height:3.25rem;padding:.7rem 1.8rem;border-radius:999px;border:1.5px solid var(--ink);background:var(--ink);color:#fff;font-weight:700;cursor:pointer;text-decoration:none;letter-spacing:.06em}
+.btn.quiet{background:transparent;color:var(--ink)}
+.btn.small{min-height:2.6rem;padding:.4rem 1.2rem;font-size:.92rem}
+.btn:active{transform:translateY(1px)}
+.btn[disabled]{opacity:.4;cursor:default}
+.textbtn{background:none;border:0;padding:.6rem .2rem;color:var(--sumi);cursor:pointer;text-decoration:underline;text-underline-offset:4px}
+
+/* question */
+.q{padding:2.4rem 0 7rem}
+.q .count{font-size:.85rem;color:var(--sumi);margin:0 0 1.4rem}
+.q h2{font-family:var(--serif);font-weight:600;font-size:1.42rem;line-height:1.7;letter-spacing:.04em;margin:0 0 .6rem}
+.q .hint{color:var(--sumi);font-size:.93rem;margin:0 0 1.6rem}
+.q .sub{font-weight:700;margin:2rem 0 .6rem;font-size:1rem}
+textarea,input[type=text]{width:100%;border:1.5px solid var(--rule);border-radius:12px;padding:.9rem 1rem;background:var(--mist);line-height:1.8;resize:vertical}
+textarea{min-height:7.2rem}
+textarea:focus,input[type=text]:focus{border-color:var(--ink);background:#fff;outline:none}
+.choices{display:grid;gap:.6rem}
+.choice{display:flex;align-items:center;min-height:3.3rem;padding:.7rem 1.1rem;border:1.5px solid var(--rule);border-radius:14px;background:#fff;cursor:pointer;text-align:left;line-height:1.6}
+.choice[aria-pressed=true]{border-color:var(--ink);background:var(--ink);color:#fff}
+.cards{display:grid;grid-template-columns:1fr 1fr;gap:.55rem}
+.cards .choice{min-height:3.6rem;justify-content:center;text-align:center;font-size:.95rem;padding:.6rem}
+.scale{display:grid;grid-template-columns:repeat(6,1fr);gap:.45rem}
+.scale .choice{justify-content:center;padding:0;min-height:3rem;border-radius:12px;font-weight:700}
+.scale-ends{display:flex;justify-content:space-between;color:var(--sumi);font-size:.82rem;margin-top:.4rem}
+.triage{display:grid;gap:1rem}
+.triage .row{border-bottom:1px solid var(--rule);padding-bottom:1rem}
+.triage .label{font-weight:700;margin-bottom:.5rem}
+.triage .opts{display:grid;grid-template-columns:repeat(3,1fr);gap:.4rem}
+.triage .choice{justify-content:center;min-height:2.8rem;font-size:.88rem;padding:.3rem;border-radius:10px}
+.limit{color:var(--sumi);font-size:.85rem;margin:.6rem 0 0}
+
+.nav{position:fixed;left:0;right:0;bottom:0;background:rgba(255,255,255,.96);border-top:1px solid var(--rule);padding:.8rem 0 calc(.8rem + env(safe-area-inset-bottom))}
+.nav .wrap{display:flex;justify-content:space-between;align-items:center}
+
+/* karte */
+.karte{padding:2.6rem 0 4rem}
+.karte .meta{color:var(--sumi);font-size:.88rem;margin:0 0 2rem}
+.karte .peak{font-family:var(--serif);font-weight:600;font-size:clamp(1.55rem,6.2vw,2.1rem);line-height:1.75;letter-spacing:.05em;margin:0 0 1.4rem}
+.karte .peak-note{color:var(--sumi);font-size:.93rem;margin:0 0 2.6rem}
+.karte .lightline{margin:0 0 2.6rem}
+.sec{margin:0 0 2.4rem}
+.sec h3{font-size:1rem;font-weight:700;margin:0 0 .7rem;padding-left:.8rem;border-left:3px solid var(--ink);line-height:1.5}
+.sec .words{font-family:var(--serif);font-size:1.12rem;line-height:1.95;margin:0;white-space:pre-wrap}
+.sec .words.empty{font-family:var(--sans);font-size:.93rem;color:var(--sumi)}
+.sec .pair{display:grid;gap:1rem}
+.sec .pair div span{display:block;font-size:.85rem;color:var(--sumi)}
+.tags{display:flex;flex-wrap:wrap;gap:.45rem;margin:0 0 .7rem;padding:0;list-style:none}
+.tags li{border:1.5px solid var(--ink);border-radius:999px;padding:.2rem .95rem;font-weight:500}
+.cond{display:grid;gap:.6rem}
+.cond div{display:flex;gap:.8rem}
+.cond b{flex:0 0 6.6rem;font-weight:700;white-space:nowrap}
+.score{font-family:var(--serif);font-size:2rem;font-weight:600;line-height:1.2}
+.score small{font-size:1rem;color:var(--sumi);margin-left:.2rem}
+
+.panel{background:var(--mist);border-radius:18px;padding:1.5rem 1.3rem;margin:0 0 2.4rem}
+.panel h3{border:0;padding:0;margin:0 0 .5rem;font-size:1.05rem}
+.panel p{margin:0 0 1rem;font-size:.95rem}
+.panel .draft{background:#fff;border-radius:12px;padding:1rem 1.1rem;margin:0 0 .9rem;font-size:.95rem;line-height:1.9}
+.panel .draft span{display:block;font-size:.82rem;color:var(--sumi);margin-bottom:.2rem;font-weight:700}
+.gift{background:#fff;border-radius:12px;padding:1rem 1.1rem;margin:0 0 .7rem}
+.gift q{display:block;font-family:var(--serif);font-size:1.15rem;quotes:none;line-height:1.8}
+.gift .from{color:var(--sumi);font-size:.85rem;margin-top:.3rem}
+.row-actions{display:flex;flex-wrap:wrap;gap:.6rem}
+.toast{position:fixed;left:50%;bottom:6rem;transform:translateX(-50%);background:var(--ink);color:#fff;padding:.6rem 1.2rem;border-radius:999px;font-size:.9rem;z-index:20}
+
+.foot{border-top:1px solid var(--rule);padding:1.8rem 0 3rem;color:var(--sumi);font-size:.85rem}
+.foot p{margin:0 0 .5rem}
+
+/* peer + gift screens */
+.solo{min-height:100svh;padding:3rem 0}
+.solo h1{font-family:var(--serif);font-weight:600;font-size:1.6rem;line-height:1.7;margin:0 0 1rem}
+.solo .big{font-family:var(--serif);font-weight:600;font-size:clamp(1.6rem,7vw,2.2rem);line-height:1.7;margin:2rem 0 .6rem}
+.field{margin:0 0 1.6rem}
+.field label{display:block;font-weight:700;margin:0 0 .5rem}
+
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+@media (prefers-reduced-motion:no-preference){
+  .reveal .peak{animation:rise 1.1s ease both}
+  .reveal .lightline{animation:grow 1.4s .5s ease both;transform-origin:left}
+  @keyframes rise{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+  @keyframes grow{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+}
+@media print{
+  .progress,.nav,.panel.share,.no-print,.foot{display:none!important}
+  body{font-size:12pt}
+  .karte{padding:0}
+}
 </style>
 </head>
 <body>
-<p>ただいま準備中です。</p>
+<main id="app"></main>
+<div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+
+<script src="app.js" defer></script>
 </body>
 </html>
