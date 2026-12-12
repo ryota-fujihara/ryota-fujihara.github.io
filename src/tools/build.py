@@ -202,6 +202,8 @@ def line_meta(p):
         bits.append('<span class="draft">公開前の下書き</span>')
     elif p.get('date'):
         bits.append(f'<span><time datetime="{p["date"]}">{jdate(p["date"])}</time></span>')
+    if p.get('origin'):
+        bits.append(f'<span>初出 {esc(p["origin"])}</span>')
     bits.append(f'<span>{esc(p["theme"])}</span>')
     if p.get('vol'):
         bits.append(f'<span>Vol.{int(p["vol"]):02d}</span>')
@@ -246,7 +248,11 @@ def post_main(ctx, p, newer, older):
     rows = []
     if p['draft']:
         rows.append('<li><span class="draft">公開前の下書き</span></li>')
-    for key, label in (('date', '載せた日'), ('spoken', '話した日'), ('written', 'まとめた日'), ('updated', '直した日')):
+    # ほかの場所（noteなど）で先に出した記事は、日付を2つだけ出す：初出の日と、この場所に載せた日
+    # （検索に伝える公開日 datePublished は初出の日、更新日 dateModified はこの場所に載せた日。画面の日付と同じにする）
+    labels = ((('date', f'初出（{p["origin"]}）'), ('updated', 'この場所に載せた日')) if p.get('origin') else
+              (('date', '載せた日'), ('spoken', '話した日'), ('written', 'まとめた日'), ('updated', '直した日')))
+    for key, label in labels:
         if p.get(key):
             rows.append(f'<li><span>{label}</span><span><time datetime="{p[key]}">{jdate(p[key])}</time></span></li>')
     rows.append(f'<li><span>読む時間の目安</span><span>約{p["minutes"]}分</span></li>')
@@ -255,8 +261,10 @@ def post_main(ctx, p, newer, older):
     head = (f'<header class="post-head"><p class="meta"><span>{esc(p["theme"])}</span>{vol}</p>'
             f'<h1>{ph(p["title"])}</h1>{sub}<ul class="meta dates">{"".join(rows)}</ul></header>')
     a = s['author']
+    made = (f'この記事は、{p["origin"]}で公開した文章を、この場所に移すにあたって整え直したものです。'
+            if p.get('origin') else s['made_note'])
     author = (f'<aside class="author"><h2 class="label">書いた人</h2><p class="who">{esc(a["name"])}</p>'
-              f'<p>{esc(a["job"])}。{esc(a["bio"])}</p><p>{esc(s["made_note"])}</p>'
+              f'<p>{esc(a["job"])}。{esc(a["bio"])}</p><p>{esc(made)}</p>'
               f'<p><a href="{ctx.url("about")}">藤原亮太について</a></p></aside>')
     links = []
     if older:
@@ -339,6 +347,8 @@ def load(src, with_drafts):
             continue
         if not meta['draft'] and not meta.get('date'):
             raise SystemExit(f'公開する記事に date（載せた日）がありません: {f.name}')
+        if not meta['draft'] and meta.get('origin') and not (meta.get('updated') and meta['updated'] >= meta['date']):
+            raise SystemExit(f'ほかの場所で先に出した記事には、date（初出の日）と updated（この場所に載せた日）が要ります: {f.name}')
         meta['md'] = body
         meta['html'] = to_html(body)
         meta['minutes'] = max(1, math.ceil(plain_len(meta['html']) / 500))
@@ -438,7 +448,8 @@ def build_site(src, out, site):
         full = [f'# {site["title"]}', '', site['description'], site['made_note'], '']
         for p in posts:
             full += [f'## {p["title"]}' + (f'｜{p["subtitle"]}' if p.get('subtitle') else ''),
-                     f'載せた日: {p["date"]}　住所: {base}/blog/{p["slug"]}/', '', p['md'].replace('\n## ', '\n### '), '']
+                     (f'初出（{p["origin"]}）: {p["date"]}　この場所に載せた日: {p["updated"]}' if p.get('origin')
+                      else f'載せた日: {p["date"]}') + f'　住所: {base}/blog/{p["slug"]}/', '', p['md'].replace('\n## ', '\n### '), '']
         write(out / 'llms-full.txt', '\n'.join(full) + '\n')
     write(out / '.nojekyll', '')
     if site.get('custom_domain'):
