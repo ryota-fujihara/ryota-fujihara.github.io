@@ -10,7 +10,7 @@
 先頭の --- で囲んだ所に、題名・日付などを書く。draft: true の記事は本番には出ない。
 必要なもの: Python 3 と markdown・budoux（pip install markdown budoux）
 """
-import sys, re, json, html, math, shutil, pathlib, datetime
+import sys, re, json, html, math, shutil, pathlib, datetime, base64
 import markdown
 import budoux
 
@@ -23,11 +23,13 @@ FAVICON = ('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect wi
            '<path fill="#1E2D3D" d="M32 4c2.2 17.4 10.6 25.8 28 28-17.4 2.2-25.8 10.6-28 28-2.2-17.4-10.6-25.8-28-28 17.4-2.2 25.8-10.6 28-28z"/></svg>')
 FONTS = ('<link rel="preconnect" href="https://fonts.googleapis.com">'
          '<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>'
-         '<link href="https://fonts.googleapis.com/css2?family=Zen+Old+Mincho:wght@500;700&amp;display=swap" rel="stylesheet">')
+         '<link href="https://fonts.googleapis.com/css2?family=Zen+Kaku+Gothic+New:wght@500;700&amp;family=Zen+Old+Mincho:wght@500;700&amp;display=swap" rel="stylesheet">')
 
 # 確認用の1枚は、チャットの中でも読める配布元から同じ書体を読む
 PREVIEW_FONTS = ('<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/zen-old-mincho@5.3.2/500.css">'
-                 '<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/zen-old-mincho@5.3.2/700.css">')
+                 '<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/zen-old-mincho@5.3.2/700.css">'
+                 '<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/zen-kaku-gothic-new@5.3.2/500.css">'
+                 '<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/zen-kaku-gothic-new@5.3.2/700.css">')
 
 
 def esc(s):
@@ -50,10 +52,11 @@ OG_FONTS = ['/usr/share/fonts/opentype/noto/NotoSerifCJK-Bold.ttc', '/usr/share/
             '/System/Library/Fonts/ヒラギノ明朝 ProN.ttc']
 
 
-def make_og(dest, site, title, sub='', foot=''):
-    """SNSやLINEで共有されたときに出る画像（1200×630）を作る。道具や書体が無ければ作らない。"""
+def make_og(dest, site, title, sub='', foot='', face=None):
+    """SNSやLINEで共有されたときに出る画像（1200×630）を作る。道具や書体が無ければ作らない。
+    サイトと同じ色（光白の地に、緑と金の光・上の細い帯）。face があれば、右下に顔写真を丸く入れる。"""
     try:
-        from PIL import Image, ImageDraw, ImageFont
+        from PIL import Image, ImageDraw, ImageFont, ImageFilter
     except Exception:
         return False
     bold = next((x for x in OG_FONTS if pathlib.Path(x).exists()), None)
@@ -72,14 +75,26 @@ def make_og(dest, site, title, sub='', foot=''):
         return ImageFont.truetype(path, size, index=0)
 
     W, H, pad = 1200, 630, 96
-    ink, subc, gold = '#1E2D3D', '#5A6578', '#C8890A'
-    im = Image.new('RGB', (W, H), '#FFFFFF')
+    ink, subc, gold, green = '#1E2D3D', '#5A6578', '#F0B441', '#157F5F'
+    im = Image.new('RGB', (W, H), '#FAFBFF')
+    glow = Image.new('RGBA', (W, H), (0, 0, 0, 0))
+    g = ImageDraw.Draw(glow)
+    g.ellipse((-520, -460, 400, 280), fill=(46, 191, 145, 86))
+    g.ellipse((W - 400, -460, W + 520, 280), fill=(240, 180, 65, 98))
+    glow = glow.filter(ImageFilter.GaussianBlur(115))
+    im.paste(glow, (0, 0), glow)
     d = ImageDraw.Draw(im)
-    d.text((pad, 78), site['title'], font=font(28, regular), fill=subc)
+    stops = [(46, 191, 145), (93, 213, 173), (240, 180, 65), (93, 213, 173), (46, 191, 145)]
+    for x in range(W):
+        pos = x / (W - 1) * (len(stops) - 1)
+        i = min(int(pos), len(stops) - 2)
+        a, b, k2 = stops[i], stops[i + 1], pos - i
+        d.line([(x, 0), (x, 11)], fill=tuple(round(a[j] + (b[j] - a[j]) * k2) for j in range(3)))
+    d.text((pad, 78), site['title'], font=font(28, bold), fill=green)
     f = font(66, bold)
     lines, cur = [], ''
     for seg in phrases(title):
-        if not cur or d.textlength(cur + seg, font=f) <= W - pad * 2:
+        if not cur or d.textlength(cur + seg, font=f) <= W - pad * 2 - (40 if face else 0):
             cur += seg
         else:
             lines.append(cur)
@@ -93,9 +108,23 @@ def make_og(dest, site, title, sub='', foot=''):
         d.text((pad, y + 16), sub, font=font(32, regular), fill=subc)
     if foot:
         d.text((pad, H - 118), foot, font=font(26, regular), fill=subc)
-    cx, cy, r, k = W - 128, H - 102, 26, 0.2
-    d.polygon([(cx, cy - r), (cx + r * k, cy - r * k), (cx + r, cy), (cx + r * k, cy + r * k), (cx, cy + r),
-               (cx - r * k, cy + r * k), (cx - r, cy), (cx - r * k, cy - r * k)], fill=gold)
+    if face and pathlib.Path(face).exists():
+        size, ring = 148, 8
+        ph_ = Image.open(face).convert('RGB').resize((size * 3, size * 3), Image.LANCZOS)
+        mask = Image.new('L', (size * 3, size * 3), 0)
+        ImageDraw.Draw(mask).ellipse((0, 0, size * 3 - 1, size * 3 - 1), fill=255)
+        ph_ = ph_.resize((size, size), Image.LANCZOS); mask = mask.resize((size, size), Image.LANCZOS)
+        fx, fy = W - pad - size, H - 84 - size
+        big = Image.new('RGBA', (W, H), (0, 0, 0, 0))
+        ImageDraw.Draw(big).ellipse((fx - ring, fy - ring + 10, fx + size + ring, fy + size + ring + 10), fill=(30, 45, 61, 60))
+        im.paste(big.filter(ImageFilter.GaussianBlur(14)), (0, 0), big.filter(ImageFilter.GaussianBlur(14)))
+        d = ImageDraw.Draw(im)
+        d.ellipse((fx - ring, fy - ring, fx + size + ring, fy + size + ring), fill='#FFFFFF')
+        im.paste(ph_, (fx, fy), mask)
+    else:
+        cx, cy, r, k = W - 128, H - 102, 26, 0.2
+        d.polygon([(cx, cy - r), (cx + r * k, cy - r * k), (cx + r, cy), (cx + r * k, cy + r * k), (cx, cy + r),
+                   (cx - r * k, cy + r * k), (cx - r, cy), (cx - r * k, cy - r * k)], fill=gold)
     dest.parent.mkdir(parents=True, exist_ok=True)
     im.save(dest, 'PNG')
     return True
@@ -161,13 +190,38 @@ def plain_len(h):
 
 
 class Ctx:
-    def __init__(self, site, preview):
-        self.site, self.preview = site, preview
+    def __init__(self, site, preview, src=None):
+        self.site, self.preview, self.src = site, preview, src
 
     def url(self, kind, slug=''):
         if self.preview:
             return {'home': '#top', 'about': '#about', 'blog': '#blog', 'post': f'#post-{slug}'}[kind]
         return {'home': '/', 'about': '/about/', 'blog': '/blog/', 'post': f'/blog/{slug}/'}[kind]
+
+
+MIME = {'jpg': 'image/jpeg', 'png': 'image/png', 'webp': 'image/webp'}
+
+
+def img(ctx, name):
+    """写真やロゴの住所。確認用の1枚では、ファイルの中に埋め込む（1枚だけで開けるように）。"""
+    if ctx.preview:
+        data = (ctx.src / 'assets' / 'img' / name).read_bytes()
+        return f'data:{MIME[name.rsplit(".", 1)[1]]};base64,' + base64.b64encode(data).decode()
+    return f'/assets/img/{name}'
+
+
+def picture(ctx, name, alt, w, h, cls='', wide='', first=False):
+    """写真を出す。軽い形式（webp）を先に、読めない環境には jpg を出す。wide は、広い画面のときの別の切り取り。"""
+    load = 'fetchpriority="high" decoding="async"' if first else 'loading="lazy" decoding="async"'
+    c = f' class="{cls}"' if cls else ''
+    if ctx.preview:
+        return f'<picture{c}><img src="{img(ctx, name + ".jpg")}" alt="{esc(alt)}" width="{w}" height="{h}"></picture>'
+    src = ''
+    if wide:
+        src += (f'<source media="(min-width:768px)" type="image/webp" srcset="/assets/img/{wide}.webp">'
+                f'<source media="(min-width:768px)" srcset="/assets/img/{wide}.jpg">')
+    src += f'<source type="image/webp" srcset="/assets/img/{name}.webp">'
+    return f'<picture{c}>{src}<img src="/assets/img/{name}.jpg" alt="{esc(alt)}" width="{w}" height="{h}" {load}></picture>'
 
 
 def header(ctx, current=''):
@@ -188,25 +242,41 @@ def footer(ctx):
     s, c = ctx.site, ctx.site['company']
     feed = '' if ctx.preview else '<a href="/feed.xml">更新を受け取る（RSS）</a>'
     year = datetime.date.today().year
-    return (f'<footer class="site-foot"><div class="in"><p>{esc(s["description"])}</p><p>{esc(s["made_note"])}</p>'
+    # 会社の思い（企業理念）と会社のロゴを、どのページの終わりにも置く
+    rinen = (f'<p class="rinen"><span class="rinen-l">企業理念</span><span class="rinen-t">{esc(s["rinen"])}</span></p>'
+             if s.get('rinen') else '')
+    logo = (f'<a class="foot-logo" href="{esc(c["url"])}" rel="noopener"><img src="{img(ctx, "logo.png")}" '
+            f'alt="スパークルキャリア 公式HP" width="170" height="40" loading="lazy" decoding="async"></a>')
+    return (f'<footer class="site-foot"><div class="in">{rinen}{logo}<p>{esc(s["description"])}</p><p>{esc(s["made_note"])}</p>'
             f'<nav aria-label="関連する場所"><a href="{esc(c["url"])}" rel="noopener">スパークルキャリア 公式HP</a>'
             f'<a href="{esc(c["contact"])}" rel="noopener">キャリア相談</a>'
             f'<a href="{esc(c["for_companies"])}" rel="noopener">法人の方へ</a>'
             f'<a href="{ctx.url("about")}">藤原亮太について</a>{feed}</nav>'
-            f'<p>© {year} 藤原亮太</p></div></footer>')
+            f'<p class="copy">© {year} 藤原亮太</p></div></footer>')
+
+
+def connect(ctx):
+    """読んだ人を、スパークルキャリア（相談の入口）へつなぐ案内。"""
+    s, c = ctx.site, ctx.site['company']
+    k = s.get('connect')
+    if not k:
+        return ''
+    return (f'<aside class="connect"><h2 class="label">{esc(k["label"])}</h2><p class="connect-lead">{ph(k["lead"])}</p>'
+            f'<p class="connect-links"><a class="btn" href="{esc(c["contact"])}" rel="noopener">{esc(k["career"])}</a>'
+            f'<a class="btn btn-ghost" href="{esc(c["for_companies"])}" rel="noopener">{esc(k["company"])}</a>'
+            f'<a class="more" href="{esc(c["url"])}" rel="noopener">{esc(k["site"])}</a></p></aside>')
 
 
 def line_meta(p):
-    bits = []
+    bits = [f'<span class="theme">{esc(p["theme"])}</span>']
+    if p.get('vol'):
+        bits.append(f'<span>Vol.{int(p["vol"]):02d}</span>')
     if p['draft']:
         bits.append('<span class="draft">公開前の下書き</span>')
     elif p.get('date'):
         bits.append(f'<span><time datetime="{p["date"]}">{jdate(p["date"])}</time></span>')
     if p.get('origin'):
         bits.append(f'<span>初出 {esc(p["origin"])}</span>')
-    bits.append(f'<span>{esc(p["theme"])}</span>')
-    if p.get('vol'):
-        bits.append(f'<span>Vol.{int(p["vol"]):02d}</span>')
     return f'<span class="meta">{"".join(bits)}</span>'
 
 
@@ -220,10 +290,21 @@ def post_list(ctx, posts, heading):
     return f'<section class="list wide">{head}<ol>{"".join(lis)}</ol></section>'
 
 
-def home_main(ctx, posts):
+def cover(ctx):
+    """表紙。写真の上に、問いを書いたしおり（縦書き）を重ねる。"""
     s = ctx.site
     q = ''.join(f'<span>{esc(x)}</span>' for x in s['question'])
-    out = [f'<section class="hero"><h1 class="hero-q">{q}</h1><p class="hero-lead">{ph(s["lead"])}</p></section>']
+    cv = s.get('cover') or {}
+    pic = picture(ctx, 'cover-m', cv.get('alt', ''), 1180, 991, cls='cover-pic', wide='cover-w', first=True) if cv else ''
+    return (f'<section class="cover{"" if cv else " cover-plain"}">{pic}<div class="cover-body">'
+            f'<div class="shiori"><h1 class="hero-q">{q}</h1>{STAR.replace("endmark", "shiori-mark")}</div>'
+            f'<div class="intro"><p class="hero-lead">{ph(s["lead"])}</p>'
+            f'<p class="intro-links"><a class="btn" href="{ctx.url("blog")}">記事を読む</a>'
+            f'<a class="btn btn-ghost" href="{ctx.url("about")}">プロフィール</a></p></div></div></section>')
+
+
+def home_main(ctx, posts):
+    out = [cover(ctx)]
     if not posts:
         out.append('<section class="wide"><p>記事は準備中です。</p></section>')
         return '\n'.join(out)
@@ -235,6 +316,9 @@ def home_main(ctx, posts):
                f'<a class="more" href="{link}">この記事を読む</a></div></section>')
     if posts[1:]:
         out.append(post_list(ctx, posts[1:], 'これまでの記事'))
+    c = connect(ctx)
+    if c:
+        out.append(f'<div class="wide">{c}</div>')
     return '\n'.join(out)
 
 
@@ -258,14 +342,16 @@ def post_main(ctx, p, newer, older):
     rows.append(f'<li><span>読む時間の目安</span><span>約{p["minutes"]}分</span></li>')
     vol = f'<span>Vol.{int(p["vol"]):02d}</span>' if p.get('vol') else ''
     sub = f'<p class="subtitle">{ph(p["subtitle"])}</p>' if p.get('subtitle') else ''
-    head = (f'<header class="post-head"><p class="meta"><span>{esc(p["theme"])}</span>{vol}</p>'
+    head = (f'<header class="post-head"><p class="meta"><span class="theme">{esc(p["theme"])}</span>{vol}</p>'
             f'<h1>{ph(p["title"])}</h1>{sub}<ul class="meta dates">{"".join(rows)}</ul></header>')
     a = s['author']
     made = (f'この記事は、{p["origin"]}で公開した文章を、この場所に移すにあたって整え直したものです。'
             if p.get('origin') else s['made_note'])
-    author = (f'<aside class="author"><h2 class="label">書いた人</h2><p class="who">{esc(a["name"])}</p>'
+    face = (f'<img class="avatar" src="{img(ctx, "avatar.jpg")}" alt="" width="72" height="72" loading="lazy" decoding="async">'
+            if (s.get('photo') or {}).get('avatar') else '')
+    author = (f'<aside class="author">{face}<div class="author-in"><h2 class="label">書いた人</h2><p class="who">{esc(a["name"])}</p>'
               f'<p>{esc(a["job"])}。{esc(a["bio"])}</p><p>{esc(made)}</p>'
-              f'<p><a href="{ctx.url("about")}">藤原亮太について</a></p></aside>')
+              f'<p><a href="{ctx.url("about")}">藤原亮太について</a></p></div></aside>')
     links = []
     if older:
         links.append(f'<a class="prev" href="{ctx.url("post", older["slug"])}"><span class="dir">前の記事</span>{ph(older["title"])}</a>')
@@ -275,11 +361,14 @@ def post_main(ctx, p, newer, older):
     body = p['html']
     if ctx.preview:
         body = re.sub(r'href="/blog/([a-z0-9-]+)/"', r'href="#post-\1"', body)
-    return f'<article class="post wrap">{head}<div class="body">{body}</div>{STAR}{author}{pager}</article>'
+    return f'<article class="post wrap">{head}<div class="body">{body}</div>{STAR}{author}{connect(ctx)}{pager}</article>'
 
 
 def page_main(ctx, pg):
-    return f'<article class="page wrap"><h1>{ph(pg["title"])}</h1><div class="body">{pg["html"]}</div></article>'
+    fig = ''
+    if pg.get('slug') == 'about' and (ctx.site.get('photo') or {}).get('portrait'):
+        fig = f'<figure class="portrait">{picture(ctx, "portrait", "藤原亮太", 720, 960, first=True)}</figure>'
+    return f'<article class="page wrap"><h1>{ph(pg["title"])}</h1>{fig}<div class="body">{pg["html"]}</div></article>'
 
 
 CSP = ("default-src 'none'; style-src 'self' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; "
@@ -332,11 +421,14 @@ def layout(ctx, *, title, desc, path, main, current='', jsonld=(), og_type='webs
 
 def person_ld(s):
     base = s['base_url'].rstrip('/')
-    return {'@context': 'https://schema.org', '@type': 'Person', '@id': f'{base}/#person',
-            'name': s['author']['name'], 'alternateName': s['author']['kana'], 'jobTitle': '代表取締役',
-            'worksFor': {'@type': 'Organization', 'name': s['company']['name'], 'url': s['company']['url']},
-            'description': f"{s['author']['job']}。{s['author']['bio']}",
-            'url': f'{base}/', 'sameAs': s['same_as']}
+    who = {'@context': 'https://schema.org', '@type': 'Person', '@id': f'{base}/#person',
+           'name': s['author']['name'], 'alternateName': s['author']['kana'], 'jobTitle': '代表取締役',
+           'worksFor': {'@type': 'Organization', 'name': s['company']['name'], 'url': s['company']['url']},
+           'description': f"{s['author']['job']}。{s['author']['bio']}",
+           'url': f'{base}/', 'sameAs': s['same_as']}
+    if (s.get('photo') or {}).get('portrait'):
+        who['image'] = f'{base}/assets/img/portrait.jpg'
+    return who
 
 
 def load(src, with_drafts):
@@ -368,7 +460,7 @@ def write(path, text):
 
 
 def build_site(src, out, site):
-    ctx = Ctx(site, False)
+    ctx = Ctx(site, False, src)
     posts, pages = load(src, with_drafts=False)
     base = site['base_url'].rstrip('/')
     who = person_ld(site)
@@ -376,7 +468,9 @@ def build_site(src, out, site):
            'inLanguage': 'ja', 'author': {'@id': who['@id']}}
     if out.exists():
         shutil.rmtree(out)
-    og_site = 'site' if make_og(out / 'assets' / 'og' / 'site.png', site, ''.join(site['question'])) else ''
+    face = src / 'assets' / 'img' / 'avatar.jpg'
+    face = face if face.exists() and (site.get('photo') or {}).get('avatar') else None
+    og_site = 'site' if make_og(out / 'assets' / 'og' / 'site.png', site, ''.join(site['question']), face=face) else ''
     write(out / 'index.html', layout(ctx, title=site['title'], desc=site['description'], path='/',
                                      main=home_main(ctx, posts), jsonld=(who, web), og=og_site))
     # 記事の一覧にも構造化データを出す（どの記事が、いつ出たものかを、検索やAIが読み取れるように）
@@ -396,7 +490,7 @@ def build_site(src, out, site):
         older = posts[i + 1] if i + 1 < len(posts) else None
         path = f'/blog/{p["slug"]}/'
         foot = '　'.join(x for x in (f'Vol.{int(p["vol"]):02d}' if p.get('vol') else '', p['theme']) if x)
-        og = p['slug'] if make_og(out / 'assets' / 'og' / f'{p["slug"]}.png', site, p['title'], p.get('subtitle', ''), foot) else og_site
+        og = p['slug'] if make_og(out / 'assets' / 'og' / f'{p["slug"]}.png', site, p['title'], p.get('subtitle', ''), foot, face=face) else og_site
         ld = {'@context': 'https://schema.org', '@type': 'BlogPosting', 'headline': p['title'],
               'description': p['excerpt'], 'datePublished': p['date'], 'dateModified': p.get('updated') or p['date'],
               'inLanguage': 'ja', 'url': f'{base}{path}', 'mainEntityOfPage': f'{base}{path}',
@@ -424,6 +518,8 @@ def build_site(src, out, site):
                                         '<div class="wrap"><p>住所が変わったか、まだ無いページです。<a href="/">表紙へ戻る</a></p></div>'))
     (out / 'assets').mkdir(parents=True, exist_ok=True)
     shutil.copy(src / 'assets' / 'site.css', out / 'assets' / 'site.css')
+    if (src / 'assets' / 'img').exists():
+        shutil.copytree(src / 'assets' / 'img', out / 'assets' / 'img', dirs_exist_ok=True)
     write(out / 'assets' / 'favicon.svg', FAVICON)
     now = datetime.datetime.now(datetime.timezone(datetime.timedelta(hours=9))).isoformat(timespec='seconds')
     entries = []
@@ -470,7 +566,7 @@ def build_site(src, out, site):
 
 
 def build_preview(src, dest, site):
-    ctx = Ctx(site, True)
+    ctx = Ctx(site, True, src)
     posts, pages = load(src, with_drafts=True)
     views = [('top', home_main(ctx, posts)), ('blog', blog_main(ctx, posts))]
     for i, p in enumerate(posts):
@@ -487,7 +583,7 @@ def build_preview(src, dest, site):
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>藤原亮太の発信サイト（公開前の下書き）</title>
-<meta name="claude:search" content="藤原亮太（スパークルキャリア代表）の発信サイトの、公開前の下書き。表紙、記事の一覧、記事3本、プロフィールを上の案内から切り替えて読める。白地に明朝体で、表紙に縦書きの見出しがある読み物のページ。代表ブログ・個人ブログの下書き。">
+<meta name="claude:search" content="藤原亮太（スパークルキャリア代表）の発信サイトの、公開前の下書き。表紙、記事の一覧、記事3本、プロフィールを上の案内から切り替えて読める。緑と金の光が差す明るい地に明朝体、表紙は並木道の写真に縦書きの見出しを重ねた読み物のページ。代表ブログ・個人ブログの下書き。">
 <meta name="robots" content="noindex">
 {PREVIEW_FONTS}
 <style>
