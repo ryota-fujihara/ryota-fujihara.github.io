@@ -1,0 +1,108 @@
+/* 藤原亮太の発信サイト
+   色：会社の紺を文字に、白地。飾りは記事の終わりの印だけ。
+   書体：公式HPの見出しと同じ Zen Old Mincho。日付などの小さな文字だけゴシック。 */
+:root{
+  --ink:#1E2D3D; --sub:#5A6578; --paper:#fff; --rule:#E4E8ED;
+  --green:#157F5F; --gold:#C8890A;
+  --mincho:"Zen Old Mincho","Hiragino Mincho ProN","Yu Mincho","YuMincho","Noto Serif JP","Noto Serif CJK JP",serif;
+  --gothic:-apple-system,BlinkMacSystemFont,"Hiragino Sans","Hiragino Kaku Gothic ProN","Yu Gothic","YuGothic","Noto Sans JP","Noto Sans CJK JP",Meiryo,sans-serif;
+  --measure:36em;
+  color-scheme:light;
+}
+*,*::before,*::after{box-sizing:border-box}
+[hidden]{display:none!important}
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
+body{margin:0;background:var(--paper);color:var(--ink);font-family:var(--mincho);font-weight:500;font-size:17px;line-height:2;letter-spacing:.03em;-webkit-font-smoothing:antialiased;line-break:strict;overflow-wrap:anywhere}
+@media (min-width:768px){body{font-size:18px}}
+a{color:inherit;text-decoration:underline;text-decoration-color:var(--green);text-decoration-thickness:1px;text-underline-offset:.28em}
+a:hover{color:var(--green)}
+:focus-visible{outline:2px solid var(--green);outline-offset:3px;border-radius:2px}
+::selection{background:#DDF1E9}
+.skip{position:absolute;left:-9999px;top:0}
+.skip:focus{left:16px;top:12px;background:#fff;padding:6px 12px;z-index:10}
+.wide{max-width:928px;margin:0 auto;padding:0 24px}
+.wrap{max-width:calc(var(--measure) + 48px);margin:0 auto;padding:0 24px}
+.label,.meta,.site-nav,.site-role,.dir,.draftbar,.site-foot .in{font-family:var(--gothic);font-weight:400}
+
+/* 見出しと短い文は、言葉の切れ目でだけ折り返す（切れ目は組み立てのときに入れる） */
+.hero-lead,.latest h3,.subtitle,.excerpt,.list .t,.list .s,.post-head h1,.page h1,.body h2,.pager a{word-break:keep-all;overflow-wrap:anywhere}
+
+/* 下書きの帯（確認用だけに出る） */
+.draftbar{font-size:12px;letter-spacing:.08em;background:var(--ink);color:#fff;text-align:center;padding:7px 12px;line-height:1.6}
+
+/* 上の帯 */
+.site-head{display:flex;justify-content:space-between;align-items:flex-start;gap:16px;max-width:928px;margin:0 auto;padding:20px 24px 0}
+.site-brand{text-decoration:none;display:block;line-height:1.5}
+.site-name{display:block;font-weight:700;letter-spacing:.18em;font-size:1.02rem}
+.site-role{display:block;font-size:11px;letter-spacing:.1em;color:var(--sub);margin-top:2px}
+.site-nav{display:flex;gap:18px;font-size:13px;letter-spacing:.06em;margin-top:-6px}
+.site-nav a{text-decoration:none;color:var(--sub);padding:12px 0;line-height:20px}
+.site-nav a:hover,.site-nav a[aria-current="page"]{color:var(--ink);text-decoration:underline;text-decoration-color:var(--green);text-underline-offset:.55em}
+
+/* 表紙：問いを縦に置く */
+.hero{max-width:928px;margin:0 auto;padding:44px 24px 72px;display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:28px;align-items:end;min-height:min(72vh,600px)}
+.hero-q{grid-column:2;grid-row:1;align-self:start;margin:0;-webkit-writing-mode:vertical-rl;writing-mode:vertical-rl;font-size:clamp(30px,8.2vw,48px);font-weight:700;line-height:1.85;letter-spacing:.14em;animation:appear 1.4s ease both}
+.hero-q span{display:block}
+.hero-q span+span{padding-top:1.15em}
+.hero-lead{grid-column:1;grid-row:1;align-self:end;margin:0;font-size:.88rem;line-height:2.1;color:var(--sub);max-width:19em}
+@keyframes appear{from{opacity:0}to{opacity:1}}
+
+/* 新しい記事 */
+.label{font-size:12.5px;letter-spacing:.1em;color:var(--sub);margin:0 0 14px}
+.latest-in{border-top:1px solid var(--ink);padding-top:28px}
+.latest h3{font-size:1.5rem;line-height:1.65;margin:.35em 0 0;letter-spacing:.05em;font-weight:700}
+.latest h3 a{text-decoration:none}
+.latest .subtitle{margin:.4em 0 0;color:var(--sub);font-size:.95rem;line-height:1.8}
+.latest .excerpt{margin:1.1em 0 0;max-width:var(--measure)}
+.more{display:inline-block;margin-top:1.1em;font-size:.95rem}
+.meta{font-size:12.5px;color:var(--sub);display:flex;flex-wrap:wrap;gap:2px 16px;letter-spacing:.04em;line-height:1.9;margin:0;padding:0;list-style:none}
+.meta .draft{color:var(--ink);border:1px solid var(--ink);padding:0 8px;line-height:1.7}
+
+/* 記事の一覧 */
+.list{margin-top:72px}
+.list ol{list-style:none;margin:0;padding:0;border-top:1px solid var(--rule)}
+.list li{border-bottom:1px solid var(--rule);padding:20px 0 22px}
+.list a{text-decoration:none;display:block}
+.list .t{display:block;font-weight:700;font-size:1.08rem;line-height:1.7;letter-spacing:.04em;margin-top:.2em}
+.list .s{display:block;color:var(--sub);font-size:.9rem;line-height:1.8}
+.pagehead{padding-top:56px;margin-bottom:40px}
+.pagehead h1{font-size:1.72rem;line-height:1.6;letter-spacing:.06em;margin:0;font-weight:700}
+
+/* 記事 */
+.post,.page{padding-top:56px}
+.post-head{margin-bottom:56px}
+.post-head h1,.page h1{font-size:1.72rem;line-height:1.6;letter-spacing:.05em;margin:.45em 0 0;font-weight:700}
+@media (min-width:768px){.post-head h1,.page h1,.pagehead h1{font-size:2.1rem}}
+.post-head .subtitle{margin:.6em 0 0;color:var(--sub);font-size:1rem;line-height:1.8}
+.post-head .dates{margin-top:1.7em;display:block}
+.post-head .dates li{display:flex;gap:1em}
+.post-head .dates span:first-child{min-width:6.5em}
+.body p{margin:1.7em 0}
+.body h2{font-size:1.28rem;line-height:1.7;letter-spacing:.05em;margin:3.6em 0 1.3em;font-weight:700}
+.body strong{font-weight:700}
+.body ul{padding-left:1.3em;margin:1.4em 0}
+.body li{margin:.35em 0}
+.body .serifu{padding-left:1.1em;border-left:2px solid var(--rule)}
+.body .sign{text-align:right;margin-top:3.2em;font-size:.94rem;line-height:1.9}
+.endmark{display:block;width:15px;height:15px;margin:3.4em auto 0;fill:var(--gold)}
+
+/* 書いた人・前後の記事 */
+.author{margin-top:64px;border-top:1px solid var(--ink);padding-top:24px}
+.author .who{font-weight:700;margin:.2em 0 0;letter-spacing:.1em}
+.author p{margin:.5em 0 0;font-size:.9rem;line-height:1.95;color:var(--sub)}
+.author .who{color:var(--ink);font-size:1rem}
+.pager{display:grid;grid-template-columns:1fr 1fr;gap:24px;margin-top:56px;font-size:.92rem;line-height:1.8}
+.pager a{text-decoration:none;display:block}
+.pager .dir{font-size:12px;color:var(--sub);display:block;letter-spacing:.08em}
+.pager .next{text-align:right;grid-column:2}
+
+/* 下の帯 */
+.site-foot{margin-top:112px;border-top:1px solid var(--rule)}
+.site-foot .in{max-width:928px;margin:0 auto;padding:36px 24px 56px;font-size:12.5px;line-height:2;color:var(--sub);letter-spacing:.04em}
+.site-foot p{margin:0;max-width:44em}
+.site-foot nav{display:flex;flex-wrap:wrap;gap:0 20px;margin:14px 0}
+.site-foot nav a{padding:6px 0}
+.site-foot a{text-decoration-color:#B9C2CC}
+
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+@media print{.site-nav,.pager,.draftbar{display:none}body{font-size:11pt}}

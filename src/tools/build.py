@@ -1,0 +1,523 @@
+#!/usr/bin/env python3
+# -*- coding: utf-8 -*-
+"""藤原亮太の発信サイトを組み立てる道具。
+
+使い方:
+  python3 build.py SRC OUT                  本番用（公開する記事だけ）を OUT に作る
+  python3 build.py SRC OUT --preview FILE   下書きも入れた確認用の1枚（FILE）も作る
+
+記事は SRC/content/posts/ に 1本1ファイル（.md）。
+先頭の --- で囲んだ所に、題名・日付などを書く。draft: true の記事は本番には出ない。
+必要なもの: Python 3 と markdown・budoux（pip install markdown budoux）
+"""
+import sys, re, json, html, math, shutil, pathlib, datetime
+import markdown
+import budoux
+
+_PARSER = budoux.load_default_japanese_parser()
+KEEP = []  # 途中で折り返したくない言葉（site.json の keep_together）
+
+STAR = ('<svg class="endmark" viewBox="0 0 64 64" aria-hidden="true"><path d="M32 4c2.2 17.4 10.6 25.8 28 28'
+        '-17.4 2.2-25.8 10.6-28 28-2.2-17.4-10.6-25.8-28-28 17.4-2.2 25.8-10.6 28-28z"/></svg>')
+FAVICON = ('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" fill="#fff"/>'
+           '<path fill="#1E2D3D" d="M32 4c2.2 17.4 10.6 25.8 28 28-17.4 2.2-25.8 10.6-28 28-2.2-17.4-10.6-25.8-28-28 17.4-2.2 25.8-10.6 28-28z"/></svg>')
+FONTS = ('<link rel="preconnect" href="https://fonts.googleapis.com">'
+         '<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>'
+         '<link href="https://fonts.googleapis.com/css2?family=Zen+Old+Mincho:wght@500;700&amp;display=swap" rel="stylesheet">')
+
+# 確認用の1枚は、チャットの中でも読める配布元から同じ書体を読む
+PREVIEW_FONTS = ('<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/zen-old-mincho@5.3.2/500.css">'
+                 '<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/zen-old-mincho@5.3.2/700.css">')
+
+
+def esc(s):
+    return html.escape(str(s), quote=True)
+
+
+def phrases(text):
+    joined = '\x01'.join(_PARSER.parse(str(text)))
+    for w in KEEP:
+        joined = re.sub('\x01?'.join(map(re.escape, w)), w, joined)
+    return [x for x in joined.split('\x01') if x]
+
+
+def ph(text):
+    """見出しなどを、言葉の切れ目でだけ折り返せるようにする。"""
+    return '<wbr>'.join(esc(x) for x in phrases(text))
+
+
+OG_FONTS = ['/usr/share/fonts/opentype/noto/NotoSerifCJK-Bold.ttc', '/usr/share/fonts/opentype/noto/NotoSerifCJKjp-Bold.otf',
+            '/System/Library/Fonts/ヒラギノ明朝 ProN.ttc']
+
+
+def make_og(dest, site, title, sub='', foot=''):
+    """SNSやLINEで共有されたときに出る画像（1200×630）を作る。道具や書体が無ければ作らない。"""
+    try:
+        from PIL import Image, ImageDraw, ImageFont
+    except Exception:
+        return False
+    bold = next((x for x in OG_FONTS if pathlib.Path(x).exists()), None)
+    if not bold:
+        return False
+    regular = bold.replace('Bold', 'Regular') if pathlib.Path(bold.replace('Bold', 'Regular')).exists() else bold
+
+    def font(size, path):
+        for idx in range(6):
+            try:
+                f = ImageFont.truetype(path, size, index=idx)
+            except Exception:
+                break
+            if 'JP' in ' '.join(f.getname()):
+                return f
+        return ImageFont.truetype(path, size, index=0)
+
+    W, H, pad = 1200, 630, 96
+    ink, subc, gold = '#1E2D3D', '#5A6578', '#C8890A'
+    im = Image.new('RGB', (W, H), '#FFFFFF')
+    d = ImageDraw.Draw(im)
+    d.text((pad, 78), site['title'], font=font(28, regular), fill=subc)
+    f = font(66, bold)
+    lines, cur = [], ''
+    for seg in phrases(title):
+        if not cur or d.textlength(cur + seg, font=f) <= W - pad * 2:
+            cur += seg
+        else:
+            lines.append(cur)
+            cur = seg
+    lines.append(cur)
+    y = 200 if len(lines) <= 2 else 168
+    for ln in lines[:3]:
+        d.text((pad, y), ln, font=f, fill=ink)
+        y += 102
+    if sub:
+        d.text((pad, y + 16), sub, font=font(32, regular), fill=subc)
+    if foot:
+        d.text((pad, H - 118), foot, font=font(26, regular), fill=subc)
+    cx, cy, r, k = W - 128, H - 102, 26, 0.2
+    d.polygon([(cx, cy - r), (cx + r * k, cy - r * k), (cx + r, cy), (cx + r * k, cy + r * k), (cx, cy + r),
+               (cx - r * k, cy + r * k), (cx - r, cy), (cx - r * k, cy - r * k)], fill=gold)
+    dest.parent.mkdir(parents=True, exist_ok=True)
+    im.save(dest, 'PNG')
+    return True
+
+
+def guard(out):
+    """公開する前の点検。プログラムや埋め込みがまぎれ込んでいたら、組み立てを止める。"""
+    bad, hosts = [], set()
+    for f in out.rglob('*.html'):
+        t = f.read_text(encoding='utf-8')
+        body = re.sub(r'<script type="application/ld\+json">.*?</script>', '', t, flags=re.S)
+        for pat, why in ((r'<script', 'プログラム（script）がある'), (r'\son[a-z]+\s*=', 'on〜= の指定がある'),
+                         (r'javascript:', 'javascript: の住所がある'), (r'<(iframe|object|embed|form)\b', '埋め込み・フォームがある')):
+            if re.search(pat, body, re.I):
+                bad.append(f'{f.relative_to(out)}: {why}')
+        hosts |= set(re.findall(r'(?:href|src)="https?://([^/"]+)', t))
+    if bad:
+        raise SystemExit('公開前の点検で止めました:\n' + '\n'.join(bad))
+    return sorted(hosts)
+
+
+def read_doc(path):
+    text = path.read_text(encoding='utf-8')
+    m = re.match(r'^---\n(.*?)\n---\n(.*)$', text, re.S)
+    if not m:
+        raise SystemExit(f'先頭の --- が見つかりません: {path}')
+    meta = {}
+    for line in m.group(1).splitlines():
+        if not line.strip() or line.lstrip().startswith('#'):
+            continue
+        k, _, v = line.partition(':')
+        meta[k.strip()] = v.strip()
+    meta['draft'] = meta.get('draft', '').lower() == 'true'
+    return meta, m.group(2).strip()
+
+
+def jdate(s):
+    y, mo, d = (int(x) for x in s.split('-'))
+    return f'{y}年{mo}月{d}日'
+
+
+def to_html(body):
+    h = markdown.markdown(body, extensions=['nl2br'], output_format='html5')
+
+    def mark(m):
+        inner = m.group(1)
+        lines = [re.sub(r'<[^>]+>', '', x).strip() for x in re.split(r'<br\s*/?>', inner)]
+        lines = [x for x in lines if x]
+        if lines and all(x.startswith('「') and re.search(r'」。?$', x) for x in lines):
+            return f'<p class="serifu">{inner}</p>'
+        if len(lines) == 2 and lines[0].startswith('スパークルキャリア株式会社'):
+            return f'<p class="sign">{inner}</p>'
+        return m.group(0)
+
+    h = re.sub(r'<p>(.*?)</p>', mark, h, flags=re.S)
+    h = re.sub(r'<h2>([^<]*)</h2>', lambda m: f'<h2>{ph(html.unescape(m.group(1)))}</h2>', h)
+    h = re.sub(r'<a href="(https?://[^"]+)"', r'<a href="\1" rel="noopener"', h)
+    return h
+
+
+def plain_len(h):
+    return len(re.sub(r'\s', '', html.unescape(re.sub(r'<[^>]+>', '', h))))
+
+
+class Ctx:
+    def __init__(self, site, preview):
+        self.site, self.preview = site, preview
+
+    def url(self, kind, slug=''):
+        if self.preview:
+            return {'home': '#top', 'about': '#about', 'blog': '#blog', 'post': f'#post-{slug}'}[kind]
+        return {'home': '/', 'about': '/about/', 'blog': '/blog/', 'post': f'/blog/{slug}/'}[kind]
+
+
+def header(ctx, current=''):
+    s = ctx.site
+
+    def nav(kind, label):
+        cur = ' aria-current="page"' if current == kind else ''
+        return f'<a href="{ctx.url(kind)}" data-nav="{kind}"{cur}>{label}</a>'
+
+    skip = '' if ctx.preview else '<a class="skip" href="#main">本文へ進む</a>'
+    return (f'{skip}<header class="site-head"><a class="site-brand" href="{ctx.url("home")}">'
+            f'<span class="site-name">{esc(s["name"])}</span><span class="site-role">{esc(s["role"])}</span></a>'
+            f'<nav class="site-nav" aria-label="このサイトの案内">{nav("blog", "記事")}{nav("about", "プロフィール")}'
+            f'<a href="{esc(s["company"]["url"])}" rel="noopener">公式HP</a></nav></header>')
+
+
+def footer(ctx):
+    s, c = ctx.site, ctx.site['company']
+    feed = '' if ctx.preview else '<a href="/feed.xml">更新を受け取る（RSS）</a>'
+    year = datetime.date.today().year
+    return (f'<footer class="site-foot"><div class="in"><p>{esc(s["description"])}</p><p>{esc(s["made_note"])}</p>'
+            f'<nav aria-label="関連する場所"><a href="{esc(c["url"])}" rel="noopener">スパークルキャリア 公式HP</a>'
+            f'<a href="{esc(c["contact"])}" rel="noopener">キャリア相談</a>'
+            f'<a href="{esc(c["for_companies"])}" rel="noopener">法人の方へ</a>'
+            f'<a href="{ctx.url("about")}">藤原亮太について</a>{feed}</nav>'
+            f'<p>© {year} 藤原亮太</p></div></footer>')
+
+
+def line_meta(p):
+    bits = []
+    if p['draft']:
+        bits.append('<span class="draft">公開前の下書き</span>')
+    elif p.get('date'):
+        bits.append(f'<span><time datetime="{p["date"]}">{jdate(p["date"])}</time></span>')
+    bits.append(f'<span>{esc(p["theme"])}</span>')
+    if p.get('vol'):
+        bits.append(f'<span>Vol.{int(p["vol"]):02d}</span>')
+    return f'<span class="meta">{"".join(bits)}</span>'
+
+
+def post_list(ctx, posts, heading):
+    lis = []
+    for p in posts:
+        sub = f'<span class="s">{ph(p["subtitle"])}</span>' if p.get('subtitle') else ''
+        lis.append(f'<li><a href="{ctx.url("post", p["slug"])}">{line_meta(p)}'
+                   f'<span class="t">{ph(p["title"])}</span>{sub}</a></li>')
+    head = f'<h2 class="label">{heading}</h2>' if heading else ''
+    return f'<section class="list wide">{head}<ol>{"".join(lis)}</ol></section>'
+
+
+def home_main(ctx, posts):
+    s = ctx.site
+    q = ''.join(f'<span>{esc(x)}</span>' for x in s['question'])
+    out = [f'<section class="hero"><h1 class="hero-q">{q}</h1><p class="hero-lead">{ph(s["lead"])}</p></section>']
+    if not posts:
+        out.append('<section class="wide"><p>記事は準備中です。</p></section>')
+        return '\n'.join(out)
+    p = posts[0]
+    link = ctx.url('post', p['slug'])
+    sub = f'<p class="subtitle">{ph(p["subtitle"])}</p>' if p.get('subtitle') else ''
+    out.append(f'<section class="latest wide"><h2 class="label">新しい記事</h2><div class="latest-in">{line_meta(p)}'
+               f'<h3><a href="{link}">{ph(p["title"])}</a></h3>{sub}<p class="excerpt">{ph(p["excerpt"])}</p>'
+               f'<a class="more" href="{link}">この記事を読む</a></div></section>')
+    if posts[1:]:
+        out.append(post_list(ctx, posts[1:], 'これまでの記事'))
+    return '\n'.join(out)
+
+
+def blog_main(ctx, posts):
+    body = post_list(ctx, posts, '') if posts else '<section class="wide"><p>記事は準備中です。</p></section>'
+    return f'<div class="pagehead wide"><h1>記事</h1></div>{body}'
+
+
+def post_main(ctx, p, newer, older):
+    s = ctx.site
+    rows = []
+    if p['draft']:
+        rows.append('<li><span class="draft">公開前の下書き</span></li>')
+    for key, label in (('date', '載せた日'), ('spoken', '話した日'), ('written', 'まとめた日'), ('updated', '直した日')):
+        if p.get(key):
+            rows.append(f'<li><span>{label}</span><span><time datetime="{p[key]}">{jdate(p[key])}</time></span></li>')
+    rows.append(f'<li><span>読む時間の目安</span><span>約{p["minutes"]}分</span></li>')
+    vol = f'<span>Vol.{int(p["vol"]):02d}</span>' if p.get('vol') else ''
+    sub = f'<p class="subtitle">{ph(p["subtitle"])}</p>' if p.get('subtitle') else ''
+    head = (f'<header class="post-head"><p class="meta"><span>{esc(p["theme"])}</span>{vol}</p>'
+            f'<h1>{ph(p["title"])}</h1>{sub}<ul class="meta dates">{"".join(rows)}</ul></header>')
+    a = s['author']
+    author = (f'<aside class="author"><h2 class="label">書いた人</h2><p class="who">{esc(a["name"])}</p>'
+              f'<p>{esc(a["job"])}。{esc(a["bio"])}</p><p>{esc(s["made_note"])}</p>'
+              f'<p><a href="{ctx.url("about")}">藤原亮太について</a></p></aside>')
+    links = []
+    if older:
+        links.append(f'<a class="prev" href="{ctx.url("post", older["slug"])}"><span class="dir">前の記事</span>{ph(older["title"])}</a>')
+    if newer:
+        links.append(f'<a class="next" href="{ctx.url("post", newer["slug"])}"><span class="dir">次の記事</span>{ph(newer["title"])}</a>')
+    pager = f'<nav class="pager" aria-label="前後の記事">{"".join(links)}</nav>' if links else ''
+    body = p['html']
+    if ctx.preview:
+        body = re.sub(r'href="/blog/([a-z0-9-]+)/"', r'href="#post-\1"', body)
+    return f'<article class="post wrap">{head}<div class="body">{body}</div>{STAR}{author}{pager}</article>'
+
+
+def page_main(ctx, pg):
+    return f'<article class="page wrap"><h1>{ph(pg["title"])}</h1><div class="body">{pg["html"]}</div></article>'
+
+
+CSP = ("default-src 'none'; style-src 'self' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; "
+       "img-src 'self' data:; base-uri 'self'; form-action 'none'")
+
+
+def layout(ctx, *, title, desc, path, main, current='', jsonld=(), og_type='website', og=''):
+    s = ctx.site
+    base = s['base_url'].rstrip('/')
+    card = (f'<meta property="og:image" content="{base}/assets/og/{og}.png">\n<meta property="og:image:width" content="1200">\n'
+            f'<meta property="og:image:height" content="630">\n<meta name="twitter:card" content="summary_large_image">'
+            if og else '<meta name="twitter:card" content="summary">')
+    me = ''.join(f'<link rel="me" href="{esc(u)}">\n' for u in s['same_as'])
+    ld = ''.join(f'<script type="application/ld+json">{json.dumps(x, ensure_ascii=False)}</script>\n' for x in jsonld)
+    # site.json の "noindex": true のあいだは、検索に載らない（住所を会社のドメインに切り替えるまで）
+    noidx = '<meta name="robots" content="noindex,follow">\n' if s.get('noindex') else ''
+    return f'''<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="{CSP}">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+{noidx}<title>{esc(title)}</title>
+<meta name="description" content="{esc(desc)}">
+<meta name="author" content="{esc(s['author']['name'])}">
+<link rel="canonical" href="{base}{path}">
+<meta property="og:site_name" content="{esc(s['title'])}">
+<meta property="og:title" content="{esc(title)}">
+<meta property="og:description" content="{esc(desc)}">
+<meta property="og:type" content="{og_type}">
+<meta property="og:url" content="{base}{path}">
+<meta property="og:locale" content="ja_JP">
+{card}
+{me}<link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
+<link rel="alternate" type="application/atom+xml" title="{esc(s['title'])}" href="/feed.xml">
+{FONTS}
+<link rel="stylesheet" href="/assets/site.css">
+{ld}</head>
+<body>
+{header(ctx, current)}
+<main id="main">
+{main}
+</main>
+{footer(ctx)}
+</body>
+</html>
+'''
+
+
+def person_ld(s):
+    base = s['base_url'].rstrip('/')
+    return {'@context': 'https://schema.org', '@type': 'Person', '@id': f'{base}/#person',
+            'name': s['author']['name'], 'alternateName': s['author']['kana'], 'jobTitle': '代表取締役',
+            'worksFor': {'@type': 'Organization', 'name': s['company']['name'], 'url': s['company']['url']},
+            'description': f"{s['author']['job']}。{s['author']['bio']}",
+            'url': f'{base}/', 'sameAs': s['same_as']}
+
+
+def load(src, with_drafts):
+    posts = []
+    for f in sorted((src / 'content' / 'posts').glob('*.md')):
+        meta, body = read_doc(f)
+        if meta['draft'] and not with_drafts:
+            continue
+        if not meta['draft'] and not meta.get('date'):
+            raise SystemExit(f'公開する記事に date（載せた日）がありません: {f.name}')
+        meta['md'] = body
+        meta['html'] = to_html(body)
+        meta['minutes'] = max(1, math.ceil(plain_len(meta['html']) / 500))
+        posts.append(meta)
+    posts.sort(key=lambda p: (p.get('date') or '9999-12-31', int(p.get('vol') or 0)), reverse=True)
+    pages = {}
+    for f in sorted((src / 'content' / 'pages').glob('*.md')):
+        meta, body = read_doc(f)
+        meta['html'] = to_html(body)
+        pages[meta['slug']] = meta
+    return posts, pages
+
+
+def write(path, text):
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(text, encoding='utf-8')
+
+
+def build_site(src, out, site):
+    ctx = Ctx(site, False)
+    posts, pages = load(src, with_drafts=False)
+    base = site['base_url'].rstrip('/')
+    who = person_ld(site)
+    web = {'@context': 'https://schema.org', '@type': 'WebSite', 'name': site['title'], 'url': f'{base}/',
+           'inLanguage': 'ja', 'author': {'@id': who['@id']}}
+    if out.exists():
+        shutil.rmtree(out)
+    og_site = 'site' if make_og(out / 'assets' / 'og' / 'site.png', site, ''.join(site['question'])) else ''
+    write(out / 'index.html', layout(ctx, title=site['title'], desc=site['description'], path='/',
+                                     main=home_main(ctx, posts), jsonld=(who, web), og=og_site))
+    write(out / 'blog' / 'index.html', layout(ctx, title=f'記事｜{site["title"]}', desc=site['description'], path='/blog/',
+                                              main=blog_main(ctx, posts), current='blog', og=og_site))
+    for i, p in enumerate(posts):
+        newer = posts[i - 1] if i > 0 else None
+        older = posts[i + 1] if i + 1 < len(posts) else None
+        path = f'/blog/{p["slug"]}/'
+        foot = '　'.join(x for x in (f'Vol.{int(p["vol"]):02d}' if p.get('vol') else '', p['theme']) if x)
+        og = p['slug'] if make_og(out / 'assets' / 'og' / f'{p["slug"]}.png', site, p['title'], p.get('subtitle', ''), foot) else og_site
+        ld = {'@context': 'https://schema.org', '@type': 'BlogPosting', 'headline': p['title'],
+              'description': p['excerpt'], 'datePublished': p['date'], 'dateModified': p.get('updated') or p['date'],
+              'inLanguage': 'ja', 'url': f'{base}{path}', 'mainEntityOfPage': f'{base}{path}',
+              'author': {'@id': who['@id'], '@type': 'Person', 'name': site['author']['name'], 'url': f'{base}/about/'},
+              'publisher': {'@id': who['@id']}, 'isPartOf': {'@type': 'WebSite', 'name': site['title'], 'url': f'{base}/'},
+              'articleSection': p['theme']}
+        if og:
+            ld['image'] = f'{base}/assets/og/{og}.png'
+        crumb = {'@context': 'https://schema.org', '@type': 'BreadcrumbList', 'itemListElement': [
+            {'@type': 'ListItem', 'position': 1, 'name': site['name'], 'item': f'{base}/'},
+            {'@type': 'ListItem', 'position': 2, 'name': '記事', 'item': f'{base}/blog/'},
+            {'@type': 'ListItem', 'position': 3, 'name': p['title'], 'item': f'{base}{path}'}]}
+        write(out / 'blog' / p['slug'] / 'index.html',
+              layout(ctx, title=f'{p["title"]}｜{site["title"]}', desc=p['excerpt'], path=path,
+                     main=post_main(ctx, p, newer, older), current='blog', jsonld=(ld, crumb), og_type='article', og=og))
+    if 'about' in pages and not pages['about']['draft']:
+        pg = pages['about']
+        prof = {'@context': 'https://schema.org', '@type': 'ProfilePage', 'url': f'{base}/about/', 'inLanguage': 'ja',
+                'mainEntity': {k: v for k, v in who.items() if k != '@context'}}
+        write(out / 'about' / 'index.html', layout(ctx, title=f'{pg["title"]}｜{site["role"]}', desc=pg['excerpt'],
+                                                   path='/about/', main=page_main(ctx, pg), current='about', jsonld=(prof,),
+                                                   og_type='profile', og=og_site))
+    write(out / '404.html', layout(ctx, title=f'ページが見つかりません｜{site["title"]}', desc=site['description'], path='/404.html',
+                                   main='<div class="pagehead wrap"><h1>ページが見つかりません</h1></div>'
+                                        '<div class="wrap"><p>住所が変わったか、まだ無いページです。<a href="/">表紙へ戻る</a></p></div>'))
+    (out / 'assets').mkdir(parents=True, exist_ok=True)
+    shutil.copy(src / 'assets' / 'site.css', out / 'assets' / 'site.css')
+    write(out / 'assets' / 'favicon.svg', FAVICON)
+    now = datetime.datetime.now(datetime.timezone(datetime.timedelta(hours=9))).isoformat(timespec='seconds')
+    entries = []
+    for p in posts:
+        u = f'{base}/blog/{p["slug"]}/'
+        entries.append(f'<entry><title>{esc(p["title"])}</title><link href="{u}"/><id>{u}</id>'
+                       f'<published>{p["date"]}T00:00:00+09:00</published>'
+                       f'<updated>{(p.get("updated") or p["date"])}T00:00:00+09:00</updated>'
+                       f'<summary>{esc(p["excerpt"])}</summary><content type="html">{esc(p["html"])}</content></entry>')
+    write(out / 'feed.xml', f'<?xml version="1.0" encoding="utf-8"?>\n<feed xmlns="http://www.w3.org/2005/Atom" xml:lang="ja">'
+                            f'<title>{esc(site["title"])}</title><link href="{base}/"/><link rel="self" href="{base}/feed.xml"/>'
+                            f'<id>{base}/</id><updated>{now}</updated><author><name>{esc(site["author"]["name"])}</name></author>'
+                            f'{"".join(entries)}</feed>\n')
+    urls = [f'{base}/', f'{base}/blog/'] + [f'{base}/blog/{p["slug"]}/' for p in posts]
+    if (out / 'about' / 'index.html').exists():
+        urls.append(f'{base}/about/')
+    last = {f'{base}/blog/{p["slug"]}/': (p.get('updated') or p['date']) for p in posts}
+    # 置き場に一緒に入れる元の文章（/src/）は、検索が見に来ないようにする
+    robots = ['User-agent: *', 'Allow: /', 'Disallow: /src/']
+    if site.get('noindex'):
+        # 検索に載らない設定のあいだは、サイトマップとAI向けの目次を出さない（切り替えたら自動で出る）
+        write(out / 'robots.txt', '\n'.join(robots) + '\n')
+    else:
+        write(out / 'sitemap.xml', '<?xml version="1.0" encoding="utf-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">'
+                                   + ''.join(f'<url><loc>{u}</loc>' + (f'<lastmod>{last[u]}</lastmod>' if u in last else '') + '</url>'
+                                             for u in urls) + '</urlset>\n')
+        write(out / 'robots.txt', '\n'.join(robots + [f'Sitemap: {base}/sitemap.xml']) + '\n')
+        lines = [f'# {site["title"]}', '', site['description'], site['made_note'], '', '## 記事']
+        lines += [f'- [{p["title"]}]({base}/blog/{p["slug"]}/): {p["excerpt"]}' for p in posts]
+        lines += ['', '## この場所について', f'- [藤原亮太について]({base}/about/)', f'- [スパークルキャリア 公式HP]({site["company"]["url"]})']
+        write(out / 'llms.txt', '\n'.join(lines) + '\n')
+        full = [f'# {site["title"]}', '', site['description'], site['made_note'], '']
+        for p in posts:
+            full += [f'## {p["title"]}' + (f'｜{p["subtitle"]}' if p.get('subtitle') else ''),
+                     f'載せた日: {p["date"]}　住所: {base}/blog/{p["slug"]}/', '', p['md'].replace('\n## ', '\n### '), '']
+        write(out / 'llms-full.txt', '\n'.join(full) + '\n')
+    write(out / '.nojekyll', '')
+    if site.get('custom_domain'):
+        write(out / 'CNAME', site['custom_domain'] + '\n')
+    hosts = guard(out)
+    print('外へ出るリンク先・読み込み先:', '、'.join(hosts))
+    return len(posts)
+
+
+def build_preview(src, dest, site):
+    ctx = Ctx(site, True)
+    posts, pages = load(src, with_drafts=True)
+    views = [('top', home_main(ctx, posts)), ('blog', blog_main(ctx, posts))]
+    for i, p in enumerate(posts):
+        newer = posts[i - 1] if i > 0 else None
+        older = posts[i + 1] if i + 1 < len(posts) else None
+        views.append((f'post-{p["slug"]}', post_main(ctx, p, newer, older)))
+    if 'about' in pages:
+        views.append(('about', page_main(ctx, pages['about'])))
+    css = (src / 'assets' / 'site.css').read_text(encoding='utf-8')
+    secs = '\n'.join(f'<div data-view="{vid}"{"" if vid == "top" else " hidden"}>\n{h}\n</div>' for vid, h in views)
+    doc = f'''<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>藤原亮太の発信サイト（公開前の下書き）</title>
+<meta name="claude:search" content="藤原亮太（スパークルキャリア代表）の発信サイトの、公開前の下書き。表紙、記事の一覧、記事3本、プロフィールを上の案内から切り替えて読める。白地に明朝体で、表紙に縦書きの見出しがある読み物のページ。代表ブログ・個人ブログの下書き。">
+<meta name="robots" content="noindex">
+{PREVIEW_FONTS}
+<style>
+{css}
+</style>
+</head>
+<body>
+<div class="draftbar">公開前の下書きです。まだどこにも載せていません。</div>
+{header(ctx)}
+<main id="main">
+{secs}
+</main>
+{footer(ctx)}
+<script>
+(function(){{
+  var views=[].slice.call(document.querySelectorAll('[data-view]'));
+  var navs=[].slice.call(document.querySelectorAll('[data-nav]'));
+  function show(){{
+    var id=(location.hash||'#top').slice(1), hit=null;
+    views.forEach(function(v){{ if(v.getAttribute('data-view')===id) hit=v; }});
+    if(!hit){{ id='top'; hit=views[0]; }}
+    views.forEach(function(v){{ v.hidden=(v!==hit); }});
+    var kind=id==='about'?'about':(id==='blog'||id.indexOf('post-')===0)?'blog':'';
+    navs.forEach(function(a){{ if(a.getAttribute('data-nav')===kind) a.setAttribute('aria-current','page'); else a.removeAttribute('aria-current'); }});
+    window.scrollTo(0,0);
+  }}
+  window.addEventListener('hashchange',show);
+  show();
+}})();
+</script>
+</body>
+</html>
+'''
+    write(dest, doc)
+    return len(posts)
+
+
+def main():
+    args = sys.argv[1:]
+    if len(args) < 2:
+        raise SystemExit(__doc__)
+    src, out = pathlib.Path(args[0]), pathlib.Path(args[1])
+    site = json.loads((src / 'site.json').read_text(encoding='utf-8'))
+    KEEP[:] = site.get('keep_together', [])
+    n = build_site(src, out, site)
+    print(f'本番用: 記事 {n} 本 → {out}')
+    if '--preview' in args:
+        dest = pathlib.Path(args[args.index('--preview') + 1])
+        m = build_preview(src, dest, site)
+        print(f'確認用: 記事 {m} 本（下書きを含む） → {dest}')
+
+
+if __name__ == '__main__':
+    main()
