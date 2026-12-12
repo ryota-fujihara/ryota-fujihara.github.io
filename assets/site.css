@@ -49,13 +49,25 @@ img{max-width:100%}
 .more{font-family:var(--gothic);font-weight:700;font-size:14px;letter-spacing:.06em;color:var(--green-ink)}
 
 /* 上の帯 */
-.site-head{display:flex;justify-content:space-between;align-items:flex-start;gap:16px;max-width:928px;margin:0 auto;padding:18px 24px 14px}
-.site-brand{text-decoration:none;display:block;line-height:1.5}
+.site-head{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-start;gap:4px 16px;max-width:928px;margin:0 auto;padding:18px 24px 14px}
+.site-brand{text-decoration:none;display:block;line-height:1.5;white-space:nowrap}
 .site-name{display:block;font-weight:700;letter-spacing:.18em;font-size:1.06rem}
 .site-role{display:block;font-size:11px;font-weight:700;letter-spacing:.1em;color:var(--green-ink);margin-top:2px}
-.site-nav{display:flex;gap:18px;font-size:13px;letter-spacing:.06em;margin-top:-6px}
+.site-nav{display:flex;gap:18px;font-size:13px;letter-spacing:.06em;margin-top:-6px;margin-left:auto;white-space:nowrap}
 .site-nav a{text-decoration:none;color:var(--ink);padding:12px 0;line-height:20px}
 .site-nav a:hover,.site-nav a[aria-current="page"]{color:var(--green-ink);text-decoration:underline;text-decoration-color:var(--gold);text-decoration-thickness:2px;text-underline-offset:.55em}
+
+/* スマホの幅では、名前と案内が1行ずつに収まるように、少し詰める（言葉の途中で折り返さない） */
+@media (max-width:430px){
+  .site-head{gap:4px 10px}
+  .site-nav{gap:14px;font-size:12.5px;letter-spacing:.03em}
+  .site-role{font-size:10.5px;letter-spacing:.05em}
+}
+@media (max-width:359px){
+  .site-head{padding-left:16px;padding-right:16px}
+  .site-nav{gap:10px;font-size:12px;letter-spacing:0}
+  .site-role{font-size:10px;letter-spacing:0}
+}
 
 /* 表紙：写真の上に、問いを書いたしおりを重ねる */
 .cover{position:relative}
