@@ -10,7 +10,7 @@
 先頭の --- で囲んだ所に、題名・日付などを書く。draft: true の記事は本番には出ない。
 必要なもの: Python 3 と markdown・budoux（pip install markdown budoux）
 """
-import sys, re, json, html, math, shutil, pathlib, datetime, base64
+import sys, re, json, html, math, shutil, pathlib, datetime, base64, hashlib
 import markdown
 import budoux
 
@@ -189,9 +189,15 @@ def plain_len(h):
     return len(re.sub(r'\s', '', html.unescape(re.sub(r'<[^>]+>', '', h))))
 
 
+def ver(path):
+    """ファイルの中身から作る短い印。住所の後ろに ?v= で付けて、直したあとに古い版が読まれないようにする。"""
+    return hashlib.md5(pathlib.Path(path).read_bytes()).hexdigest()[:8]
+
+
 class Ctx:
-    def __init__(self, site, preview, src=None):
-        self.site, self.preview, self.src = site, preview, src
+    def __init__(self, site, preview, src=None, out=None):
+        self.site, self.preview, self.src, self.out = site, preview, src, out
+        self.css_v = ver(src / 'assets' / 'site.css') if src else ''
 
     def url(self, kind, slug=''):
         if self.preview:
@@ -207,7 +213,7 @@ def img(ctx, name):
     if ctx.preview:
         data = (ctx.src / 'assets' / 'img' / name).read_bytes()
         return f'data:{MIME[name.rsplit(".", 1)[1]]};base64,' + base64.b64encode(data).decode()
-    return f'/assets/img/{name}'
+    return f'/assets/img/{name}?v={ver(ctx.src / "assets" / "img" / name)}'
 
 
 def picture(ctx, name, alt, w, h, cls='', wide='', first=False):
@@ -218,10 +224,10 @@ def picture(ctx, name, alt, w, h, cls='', wide='', first=False):
         return f'<picture{c}><img src="{img(ctx, name + ".jpg")}" alt="{esc(alt)}" width="{w}" height="{h}"></picture>'
     src = ''
     if wide:
-        src += (f'<source media="(min-width:768px)" type="image/webp" srcset="/assets/img/{wide}.webp">'
-                f'<source media="(min-width:768px)" srcset="/assets/img/{wide}.jpg">')
-    src += f'<source type="image/webp" srcset="/assets/img/{name}.webp">'
-    return f'<picture{c}>{src}<img src="/assets/img/{name}.jpg" alt="{esc(alt)}" width="{w}" height="{h}" {load}></picture>'
+        src += (f'<source media="(min-width:768px)" type="image/webp" srcset="{img(ctx, wide + ".webp")}">'
+                f'<source media="(min-width:768px)" srcset="{img(ctx, wide + ".jpg")}">')
+    src += f'<source type="image/webp" srcset="{img(ctx, name + ".webp")}">'
+    return f'<picture{c}>{src}<img src="{img(ctx, name + ".jpg")}" alt="{esc(alt)}" width="{w}" height="{h}" {load}></picture>'
 
 
 def header(ctx, current=''):
@@ -378,7 +384,10 @@ CSP = ("default-src 'none'; style-src 'self' https://fonts.googleapis.com; font-
 def layout(ctx, *, title, desc, path, main, current='', jsonld=(), og_type='website', og=''):
     s = ctx.site
     base = s['base_url'].rstrip('/')
-    card = (f'<meta property="og:image" content="{base}/assets/og/{og}.png">\n<meta property="og:image:width" content="1200">\n'
+    ogv = ''
+    if og and ctx.out and (ctx.out / 'assets' / 'og' / f'{og}.png').exists():
+        ogv = '?v=' + ver(ctx.out / 'assets' / 'og' / f'{og}.png')
+    card = (f'<meta property="og:image" content="{base}/assets/og/{og}.png{ogv}">\n<meta property="og:image:width" content="1200">\n'
             f'<meta property="og:image:height" content="630">\n<meta name="twitter:card" content="summary_large_image">'
             if og else '<meta name="twitter:card" content="summary">')
     me = ''.join(f'<link rel="me" href="{esc(u)}">\n' for u in s['same_as'])
@@ -406,7 +415,7 @@ def layout(ctx, *, title, desc, path, main, current='', jsonld=(), og_type='webs
 {me}<link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
 <link rel="alternate" type="application/atom+xml" title="{esc(s['title'])}" href="/feed.xml">
 {FONTS}
-<link rel="stylesheet" href="/assets/site.css">
+<link rel="stylesheet" href="/assets/site.css?v={ctx.css_v}">
 {ld}</head>
 <body>
 {header(ctx, current)}
@@ -460,7 +469,7 @@ def write(path, text):
 
 
 def build_site(src, out, site):
-    ctx = Ctx(site, False, src)
+    ctx = Ctx(site, False, src, out)
     posts, pages = load(src, with_drafts=False)
     base = site['base_url'].rstrip('/')
     who = person_ld(site)
