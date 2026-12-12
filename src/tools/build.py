@@ -381,7 +381,7 @@ CSP = ("default-src 'none'; style-src 'self' https://fonts.googleapis.com; font-
        "img-src 'self' data:; base-uri 'self'; form-action 'none'")
 
 
-def layout(ctx, *, title, desc, path, main, current='', jsonld=(), og_type='website', og=''):
+def layout(ctx, *, title, desc, path, main, current='', jsonld=(), og_type='website', og='', noindex=False):
     s = ctx.site
     base = s['base_url'].rstrip('/')
     ogv = ''
@@ -392,8 +392,8 @@ def layout(ctx, *, title, desc, path, main, current='', jsonld=(), og_type='webs
             if og else '<meta name="twitter:card" content="summary">')
     me = ''.join(f'<link rel="me" href="{esc(u)}">\n' for u in s['same_as'])
     ld = ''.join(f'<script type="application/ld+json">{json.dumps(x, ensure_ascii=False)}</script>\n' for x in jsonld)
-    # site.json の "noindex": true のあいだは、検索に載らない（住所を会社のドメインに切り替えるまで）
-    noidx = '<meta name="robots" content="noindex,follow">\n' if s.get('noindex') else ''
+    # site.json の "noindex": true のあいだは、全ページが検索に載らない。「ページが見つかりません」のページは、いつも載せない
+    noidx = '<meta name="robots" content="noindex,follow">\n' if (s.get('noindex') or noindex) else ''
     return f'''<!DOCTYPE html>
 <html lang="ja">
 <head>
@@ -522,7 +522,7 @@ def build_site(src, out, site):
         write(out / 'about' / 'index.html', layout(ctx, title=f'{pg["title"]}｜{site["role"]}', desc=pg['excerpt'],
                                                    path='/about/', main=page_main(ctx, pg), current='about', jsonld=(prof,),
                                                    og_type='profile', og=og_site))
-    write(out / '404.html', layout(ctx, title=f'ページが見つかりません｜{site["title"]}', desc=site['description'], path='/404.html',
+    write(out / '404.html', layout(ctx, title=f'ページが見つかりません｜{site["title"]}', desc=site['description'], path='/404.html', noindex=True,
                                    main='<div class="pagehead wrap"><h1>ページが見つかりません</h1></div>'
                                         '<div class="wrap"><p>住所が変わったか、まだ無いページです。<a href="/">表紙へ戻る</a></p></div>'))
     (out / 'assets').mkdir(parents=True, exist_ok=True)

@@ -10,7 +10,7 @@
   "description": "スパークルキャリア株式会社 代表取締役・藤原亮太が、経営者として考えたこと、決めたことを残していく場所です。",
   "base_url": "https://ryota.sparkle-career.co.jp",
   "custom_domain": "ryota.sparkle-career.co.jp",
-  "noindex": true,
+  "noindex": false,
   "made_note": "この場所の文章は、藤原が話した言葉をもとにAIが整え、本人が読んでから載せています。",
   "author": {
     "name": "藤原 亮太",
