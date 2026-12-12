@@ -379,8 +379,18 @@ def build_site(src, out, site):
     og_site = 'site' if make_og(out / 'assets' / 'og' / 'site.png', site, ''.join(site['question'])) else ''
     write(out / 'index.html', layout(ctx, title=site['title'], desc=site['description'], path='/',
                                      main=home_main(ctx, posts), jsonld=(who, web), og=og_site))
+    # 記事の一覧にも構造化データを出す（どの記事が、いつ出たものかを、検索やAIが読み取れるように）
+    blog_ld = {'@context': 'https://schema.org', '@type': 'Blog', '@id': f'{base}/blog/#blog',
+               'name': f'記事｜{site["title"]}', 'description': site['description'], 'url': f'{base}/blog/', 'inLanguage': 'ja',
+               'author': {'@id': who['@id'], '@type': 'Person', 'name': site['author']['name'], 'url': f'{base}/about/'},
+               'publisher': {'@id': who['@id']}, 'isPartOf': {'@type': 'WebSite', 'name': site['title'], 'url': f'{base}/'},
+               'blogPost': [{'@type': 'BlogPosting', 'headline': p['title'], 'url': f'{base}/blog/{p["slug"]}/',
+                             'datePublished': p['date'], 'dateModified': p.get('updated') or p['date']} for p in posts]}
+    blog_crumb = {'@context': 'https://schema.org', '@type': 'BreadcrumbList', 'itemListElement': [
+        {'@type': 'ListItem', 'position': 1, 'name': site['name'], 'item': f'{base}/'},
+        {'@type': 'ListItem', 'position': 2, 'name': '記事', 'item': f'{base}/blog/'}]}
     write(out / 'blog' / 'index.html', layout(ctx, title=f'記事｜{site["title"]}', desc=site['description'], path='/blog/',
-                                              main=blog_main(ctx, posts), current='blog', og=og_site))
+                                              main=blog_main(ctx, posts), current='blog', jsonld=(blog_ld, blog_crumb), og=og_site))
     for i, p in enumerate(posts):
         newer = posts[i - 1] if i > 0 else None
         older = posts[i + 1] if i + 1 < len(posts) else None
