@@ -136,6 +136,9 @@ def guard(out):
     for f in out.rglob('*.html'):
         t = f.read_text(encoding='utf-8')
         body = re.sub(r'<script type="application/ld\+json">.*?</script>', '', t, flags=re.S)
+        # アクセス解析の2行だけは許す（中身を書かない読み込みだけ。ほかのプログラムがあれば今までどおり止める）
+        body = re.sub(r'<script async src="https://www\.googletagmanager\.com/gtag/js\?id=G-[A-Z0-9]+"></script>\n?', '', body)
+        body = body.replace('<script src="/assets/ga.js"></script>', '')
         for pat, why in ((r'<script', 'プログラム（script）がある'), (r'\son[a-z]+\s*=', 'on〜= の指定がある'),
                          (r'javascript:', 'javascript: の住所がある'), (r'<(iframe|object|embed|form)\b', '埋め込み・フォームがある')):
             if re.search(pat, body, re.I):
@@ -392,6 +395,24 @@ def page_main(ctx, pg):
 
 CSP = ("default-src 'none'; style-src 'self' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; "
        "img-src 'self' data:; base-uri 'self'; form-action 'none'")
+# アクセス解析（GA4）を入れるときだけ、Googleの計測に要る行き先を足す。ページの中に直接書くプログラムは今もゼロ（2026/12/17）
+GA_HOSTS = ('https://www.googletagmanager.com', 'https://*.google-analytics.com', 'https://*.analytics.google.com')
+
+
+def csp(site):
+    if not site.get('ga4'):
+        return CSP
+    g = ' '.join(GA_HOSTS)
+    return (CSP.replace("img-src 'self' data:", f"img-src 'self' data: {g}")
+            + f"; script-src 'self' https://www.googletagmanager.com; connect-src {g}")
+
+
+def ga_tags(site):
+    gid = site.get('ga4')
+    if not gid:
+        return ''
+    return (f'<script async src="https://www.googletagmanager.com/gtag/js?id={esc(gid)}"></script>\n'
+            '<script src="/assets/ga.js"></script>\n')
 
 
 def layout(ctx, *, title, desc, path, main, current='', jsonld=(), og_type='website', og='', noindex=False):
@@ -412,8 +433,8 @@ def layout(ctx, *, title, desc, path, main, current='', jsonld=(), og_type='webs
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="{CSP}">
-<meta name="referrer" content="strict-origin-when-cross-origin">
+<meta http-equiv="Content-Security-Policy" content="{csp(s) if not ctx.preview else CSP}">
+{"" if ctx.preview or s.get("noindex") or noindex else ga_tags(s)}<meta name="referrer" content="strict-origin-when-cross-origin">
 {noidx}<title>{esc(title)}</title>
 <meta name="description" content="{esc(desc)}">
 <meta name="author" content="{esc(s['author']['name'])}">
@@ -541,6 +562,9 @@ def build_site(src, out, site):
                                         '<div class="wrap"><p>住所が変わったか、まだ無いページです。<a href="/">表紙へ戻る</a></p></div>'))
     (out / 'assets').mkdir(parents=True, exist_ok=True)
     shutil.copy(src / 'assets' / 'site.css', out / 'assets' / 'site.css')
+    if site.get('ga4'):
+        write(out / 'assets' / 'ga.js', "window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}"
+              f"gtag('js',new Date());gtag('config','{site['ga4']}');\n")
     if (src / 'assets' / 'img').exists():
         shutil.copytree(src / 'assets' / 'img', out / 'assets' / 'img', dirs_exist_ok=True)
     write(out / 'assets' / 'favicon.svg', FAVICON)
