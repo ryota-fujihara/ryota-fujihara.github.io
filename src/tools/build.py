@@ -569,6 +569,9 @@ def build_site(src, out, site):
     write(out / '.nojekyll', '')
     if site.get('custom_domain'):
         write(out / 'CNAME', site['custom_domain'] + '\n')
+    # IndexNow（Bingなどに新しい記事を知らせる仕組み）の確認用ファイル。中身は公開してよい確認用の文字列（2026/12/17）
+    if site.get('indexnow_key') and not site.get('noindex'):
+        write(out / f"{site['indexnow_key']}.txt", site['indexnow_key'])
     hosts = guard(out)
     print('外へ出るリンク先・読み込み先:', '、'.join(hosts))
     return len(posts)
