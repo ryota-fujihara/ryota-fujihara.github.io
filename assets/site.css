@@ -199,3 +199,9 @@ img{max-width:100%}
 .related .t{display:block;font-weight:700;line-height:1.7;word-break:keep-all;overflow-wrap:anywhere}
 .related .s{display:block;font-size:12px;color:var(--green-ink);margin-top:4px}
 @media print{.related{display:none}}
+.themes ul{list-style:none;margin:8px 0 24px;padding:0;display:flex;flex-wrap:wrap;gap:8px}
+.themes a{display:inline-flex;align-items:center;gap:6px;padding:8px 14px;border:1px solid rgba(46,191,145,.45);border-radius:999px;text-decoration:none;font-weight:700;font-size:14px;background:rgba(255,255,255,.7)}
+.themes a[aria-current="page"]{background:var(--green-ink);color:#fff;border-color:var(--green-ink)}
+.themes .n{font-weight:500;font-size:12px;opacity:.8}
+.post-head a.theme{text-decoration:none}
+.pagehead .lead{margin-top:8px}

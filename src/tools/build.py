@@ -204,8 +204,13 @@ class Ctx:
 
     def url(self, kind, slug=''):
         if self.preview:
-            return {'home': '#top', 'about': '#about', 'blog': '#blog', 'post': f'#post-{slug}'}[kind]
-        return {'home': '/', 'about': '/about/', 'blog': '/blog/', 'post': f'/blog/{slug}/'}[kind]
+            return {'home': '#top', 'about': '#about', 'blog': '#blog', 'post': f'#post-{slug}', 'theme': '#blog'}[kind]
+        return {'home': '/', 'about': '/about/', 'blog': '/blog/', 'post': f'/blog/{slug}/',
+                'theme': f'/blog/theme/{THEMES.get(slug, "")}/'}[kind]
+
+
+# テーマ別の記事一覧の住所（2026/12/17）。テーマを足したらここにも足す
+THEMES = {'経営の判断': 'keiei', '会社の考え方': 'kangaekata', '人材業界': 'jinzai-gyokai', '代表の歩み': 'ayumi'}
 
 
 MIME = {'jpg': 'image/jpeg', 'png': 'image/png', 'webp': 'image/webp'}
@@ -331,9 +336,24 @@ def home_main(ctx, posts):
     return '\n'.join(out)
 
 
+def theme_nav(ctx, posts, current=''):
+    counts = {k: sum(1 for p in posts if p['theme'] == k) for k in THEMES}
+    items = ''.join(f'<li><a href="{ctx.url("theme", k)}"{" aria-current=\"page\"" if k == current else ""}>{esc(k)}'
+                    f'<span class="n">{n}本</span></a></li>' for k, n in counts.items() if n)
+    return f'<nav class="themes wide" aria-label="テーマで選ぶ"><ul>{items}</ul></nav>' if items else ''
+
+
 def blog_main(ctx, posts):
     body = post_list(ctx, posts, '') if posts else '<section class="wide"><p>記事は準備中です。</p></section>'
-    return f'<div class="pagehead wide"><h1>記事</h1></div>{body}'
+    nav = '' if ctx.preview else theme_nav(ctx, posts)
+    return f'<div class="pagehead wide"><h1>記事</h1></div>{nav}{body}'
+
+
+def theme_main(ctx, posts, theme):
+    mine = [p for p in posts if p['theme'] == theme]
+    lead = f'<p class="lead">藤原亮太が「{esc(theme)}」について書いた記事です（{len(mine)}本）。</p>'
+    return (f'<div class="pagehead wide"><h1>{esc(theme)}</h1>{lead}</div>{theme_nav(ctx, posts, theme)}'
+            f'{post_list(ctx, mine, "")}')
 
 
 def related_posts(posts, p, newer, older, n=3):
@@ -359,7 +379,9 @@ def post_main(ctx, p, newer, older, rel=()):
     rows.append(f'<li><span>読む時間の目安</span><span>約{p["minutes"]}分</span></li>')
     vol = f'<span>Vol.{int(p["vol"]):02d}</span>' if p.get('vol') else ''
     sub = f'<p class="subtitle">{ph(p["subtitle"])}</p>' if p.get('subtitle') else ''
-    head = (f'<header class="post-head"><p class="meta"><span class="theme">{esc(p["theme"])}</span>{vol}</p>'
+    th = (f'<a class="theme" href="{ctx.url("theme", p["theme"])}">{esc(p["theme"])}</a>' if p['theme'] in THEMES and not ctx.preview
+          else f'<span class="theme">{esc(p["theme"])}</span>')
+    head = (f'<header class="post-head"><p class="meta">{th}{vol}</p>'
             f'<h1>{ph(p["title"])}</h1>{sub}<ul class="meta dates">{"".join(rows)}</ul></header>')
     a = s['author']
     made = (f'この記事は、{p["origin"]}で公開した文章を、この場所に移すにあたって整え直したものです。'
@@ -447,6 +469,7 @@ def layout(ctx, *, title, desc, path, main, current='', jsonld=(), og_type='webs
 <meta property="og:locale" content="ja_JP">
 {card}
 {me}<link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/assets/apple-touch-icon.png">
 <link rel="alternate" type="application/atom+xml" title="{esc(s['title'])}" href="/feed.xml">
 {FONTS}
 <link rel="stylesheet" href="/assets/site.css?v={ctx.css_v}">
@@ -498,6 +521,21 @@ def load(src, with_drafts):
     return posts, pages
 
 
+def touch_icon(dest, size=180):
+    """スマホのホーム画面に置いたときの印（ファビコンと同じ星の形）。2026/12/17"""
+    import math
+    from PIL import Image, ImageDraw
+    k = 4
+    s = size * k
+    im = Image.new('RGB', (s, s), '#ffffff')
+    c, r = s / 2, s * 0.40
+    pts = [(c + r * math.copysign(abs(math.cos(a)) ** 3, math.cos(a)), c + r * math.copysign(abs(math.sin(a)) ** 3, math.sin(a)))
+           for a in (i * 2 * math.pi / 720 for i in range(720))]
+    ImageDraw.Draw(im).polygon(pts, fill='#1E2D3D')
+    dest.parent.mkdir(parents=True, exist_ok=True)
+    im.resize((size, size), Image.LANCZOS).save(dest)
+
+
 def write(path, text):
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(text, encoding='utf-8')
@@ -529,6 +567,25 @@ def build_site(src, out, site):
         {'@type': 'ListItem', 'position': 2, 'name': '記事', 'item': f'{base}/blog/'}]}
     write(out / 'blog' / 'index.html', layout(ctx, title=f'記事｜{site["title"]}', desc=site['description'], path='/blog/',
                                               main=blog_main(ctx, posts), current='blog', jsonld=(blog_ld, blog_crumb), og=og_site))
+    for theme, tslug in THEMES.items():
+        mine = [p for p in posts if p['theme'] == theme]
+        if not mine:
+            continue
+        tpath = f'/blog/theme/{tslug}/'
+        tdesc = f'スパークルキャリア代表・藤原亮太が「{theme}」について書いた記事の一覧です（{len(mine)}本）。'
+        t_ld = {'@context': 'https://schema.org', '@type': 'CollectionPage', 'name': f'{theme}｜{site["title"]}',
+                'url': f'{base}{tpath}', 'inLanguage': 'ja', 'description': tdesc, 'about': theme,
+                'author': {'@id': who['@id']}, 'isPartOf': {'@type': 'WebSite', 'name': site['title'], 'url': f'{base}/'},
+                'mainEntity': {'@type': 'ItemList', 'numberOfItems': len(mine), 'itemListElement': [
+                    {'@type': 'ListItem', 'position': i + 1, 'url': f'{base}/blog/{p["slug"]}/', 'name': p['title']}
+                    for i, p in enumerate(mine)]}}
+        t_crumb = {'@context': 'https://schema.org', '@type': 'BreadcrumbList', 'itemListElement': [
+            {'@type': 'ListItem', 'position': 1, 'name': site['name'], 'item': f'{base}/'},
+            {'@type': 'ListItem', 'position': 2, 'name': '記事', 'item': f'{base}/blog/'},
+            {'@type': 'ListItem', 'position': 3, 'name': theme, 'item': f'{base}{tpath}'}]}
+        write(out / 'blog' / 'theme' / tslug / 'index.html',
+              layout(ctx, title=f'{theme}｜{site["title"]}', desc=tdesc, path=tpath, main=theme_main(ctx, posts, theme),
+                     current='blog', jsonld=(t_ld, t_crumb), og=og_site))
     for i, p in enumerate(posts):
         newer = posts[i - 1] if i > 0 else None
         older = posts[i + 1] if i + 1 < len(posts) else None
@@ -568,6 +625,7 @@ def build_site(src, out, site):
     if (src / 'assets' / 'img').exists():
         shutil.copytree(src / 'assets' / 'img', out / 'assets' / 'img', dirs_exist_ok=True)
     write(out / 'assets' / 'favicon.svg', FAVICON)
+    touch_icon(out / 'assets' / 'apple-touch-icon.png')
     now = datetime.datetime.now(datetime.timezone(datetime.timedelta(hours=9))).isoformat(timespec='seconds')
     entries = []
     for p in posts:
@@ -580,7 +638,8 @@ def build_site(src, out, site):
                             f'<title>{esc(site["title"])}</title><link href="{base}/"/><link rel="self" href="{base}/feed.xml"/>'
                             f'<id>{base}/</id><updated>{now}</updated><author><name>{esc(site["author"]["name"])}</name></author>'
                             f'{"".join(entries)}</feed>\n')
-    urls = [f'{base}/', f'{base}/blog/'] + [f'{base}/blog/{p["slug"]}/' for p in posts]
+    urls = [f'{base}/', f'{base}/blog/'] + [f'{base}/blog/theme/{v}/' for k, v in THEMES.items() if any(p['theme'] == k for p in posts)] \
+        + [f'{base}/blog/{p["slug"]}/' for p in posts]
     if (out / 'about' / 'index.html').exists():
         urls.append(f'{base}/about/')
     last = {f'{base}/blog/{p["slug"]}/': (p.get('updated') or p['date']) for p in posts}
@@ -596,6 +655,7 @@ def build_site(src, out, site):
         write(out / 'robots.txt', '\n'.join(robots + [f'Sitemap: {base}/sitemap.xml']) + '\n')
         lines = [f'# {site["title"]}', '', site['description'], site['made_note'], '', '## 記事']
         lines += [f'- [{p["title"]}]({base}/blog/{p["slug"]}/): {p["excerpt"]}' for p in posts]
+        lines += ['', '## テーマ'] + [f'- [{k}]({base}/blog/theme/{v}/)' for k, v in THEMES.items() if any(p['theme'] == k for p in posts)]
         lines += ['', '## この場所について', f'- [藤原亮太について]({base}/about/)', f'- [スパークルキャリア 公式HP]({site["company"]["url"]})']
         write(out / 'llms.txt', '\n'.join(lines) + '\n')
         full = [f'# {site["title"]}', '', site['description'], site['made_note'], '']
