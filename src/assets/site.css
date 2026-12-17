@@ -210,3 +210,4 @@ img{max-width:100%}
 .crumbs a:hover{text-decoration:underline}
 .all{margin:4px auto 32px;text-align:center}
 @media (max-width:420px){.rinen-t{font-size:1.18rem;letter-spacing:.08em;white-space:nowrap}}
+.body li{text-wrap:balance}
