@@ -38,3 +38,4 @@ draft: false
 
 - [Facebook](https://www.facebook.com/ryota.fujihara.1218)
 - [X](https://x.com/ryota_fujihara_)
+- [Instagram](https://www.instagram.com/ryota.fujihara/)

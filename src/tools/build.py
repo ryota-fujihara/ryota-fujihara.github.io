@@ -444,7 +444,8 @@ def layout(ctx, *, title, desc, path, main, current='', jsonld=(), og_type='webs
 def person_ld(s):
     base = s['base_url'].rstrip('/')
     who = {'@context': 'https://schema.org', '@type': 'Person', '@id': f'{base}/#person',
-           'name': s['author']['name'], 'alternateName': s['author']['kana'], 'jobTitle': '代表取締役',
+           'name': s['author']['name'], 'alternateName': [s['author']['kana'], s['author']['name'].replace(' ', '')], 'jobTitle': '代表取締役',
+           'workLocation': {'@type': 'Place', 'name': '大阪'},
            'worksFor': {'@type': 'Organization', 'name': s['company']['name'], 'url': s['company']['url']},
            'description': f"{s['author']['job']}。{s['author']['bio']}",
            'url': f'{base}/', 'sameAs': s['same_as']}
