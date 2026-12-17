@@ -333,7 +333,15 @@ def blog_main(ctx, posts):
     return f'<div class="pagehead wide"><h1>記事</h1></div>{body}'
 
 
-def post_main(ctx, p, newer, older):
+def related_posts(posts, p, newer, older, n=3):
+    """あわせて読みたい記事：同じテーマの新しい順。前後の記事は除く。足りなければほかのテーマの新しい記事で埋める（2026/12/17）"""
+    skip = {p['slug']} | {x['slug'] for x in (newer, older) if x}
+    same = [x for x in posts if x['slug'] not in skip and x['theme'] == p['theme']]
+    rest = [x for x in posts if x['slug'] not in skip and x['theme'] != p['theme']]
+    return (same + rest)[:n]
+
+
+def post_main(ctx, p, newer, older, rel=()):
     s = ctx.site
     rows = []
     if p['draft']:
@@ -364,10 +372,15 @@ def post_main(ctx, p, newer, older):
     if newer:
         links.append(f'<a class="next" href="{ctx.url("post", newer["slug"])}"><span class="dir">次の記事</span>{ph(newer["title"])}</a>')
     pager = f'<nav class="pager" aria-label="前後の記事">{"".join(links)}</nav>' if links else ''
+    rel_html = ''
+    if rel:
+        items = ''.join(f'<li><a href="{ctx.url("post", x["slug"])}"><span class="t">{ph(x["title"])}</span>'
+                        f'<span class="s">{esc(x["theme"])}</span></a></li>' for x in rel)
+        rel_html = f'<nav class="related" aria-label="あわせて読みたい"><h2 class="label">あわせて読みたい</h2><ul>{items}</ul></nav>'
     body = p['html']
     if ctx.preview:
         body = re.sub(r'href="/blog/([a-z0-9-]+)/"', r'href="#post-\1"', body)
-    return f'<article class="post wrap">{head}<div class="body">{body}</div>{STAR}{author}{connect(ctx)}{pager}</article>'
+    return f'<article class="post wrap">{head}<div class="body">{body}</div>{STAR}{author}{rel_html}{connect(ctx)}{pager}</article>'
 
 
 def page_main(ctx, pg):
@@ -514,7 +527,7 @@ def build_site(src, out, site):
             {'@type': 'ListItem', 'position': 3, 'name': p['title'], 'item': f'{base}{path}'}]}
         write(out / 'blog' / p['slug'] / 'index.html',
               layout(ctx, title=f'{p["title"]}｜{site["title"]}', desc=p['excerpt'], path=path,
-                     main=post_main(ctx, p, newer, older), current='blog', jsonld=(ld, crumb), og_type='article', og=og))
+                     main=post_main(ctx, p, newer, older, related_posts(posts, p, newer, older)), current='blog', jsonld=(ld, crumb), og_type='article', og=og))
     if 'about' in pages and not pages['about']['draft']:
         pg = pages['about']
         prof = {'@context': 'https://schema.org', '@type': 'ProfilePage', 'url': f'{base}/about/', 'inLanguage': 'ja',
@@ -584,7 +597,7 @@ def build_preview(src, dest, site):
     for i, p in enumerate(posts):
         newer = posts[i - 1] if i > 0 else None
         older = posts[i + 1] if i + 1 < len(posts) else None
-        views.append((f'post-{p["slug"]}', post_main(ctx, p, newer, older)))
+        views.append((f'post-{p["slug"]}', post_main(ctx, p, newer, older, related_posts(posts, p, newer, older))))
     if 'about' in pages:
         views.append(('about', page_main(ctx, pages['about'])))
     css = (src / 'assets' / 'site.css').read_text(encoding='utf-8')
