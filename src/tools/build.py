@@ -329,7 +329,13 @@ def home_main(ctx, posts):
                f'<h3><a href="{link}">{ph(p["title"])}</a></h3>{sub}<p class="excerpt">{ph(p["excerpt"])}</p>'
                f'<a class="more" href="{link}">この記事を読む</a></div></section>')
     if posts[1:]:
-        out.append(post_list(ctx, posts[1:], 'これまでの記事'))
+        # 表紙には新しい順に8本だけ。続きはテーマ別と記事の一覧へ（2026/12/17。44本が全部並ぶと、スマホでとても長かった）
+        more = '' if ctx.preview or len(posts) <= 9 else (
+            f'<p class="all wide"><a class="btn btn-ghost" href="{ctx.url("blog")}">記事をすべて見る（{len(posts)}本）</a></p>')
+        nav = '' if ctx.preview else theme_nav(ctx, posts)
+        out.append(post_list(ctx, posts[1:] if ctx.preview else posts[1:9], 'これまでの記事') + more)
+        if nav:
+            out.append(f'<section class="wide"><h2 class="label">テーマで読む</h2></section>{nav}')
     c = connect(ctx)
     if c:
         out.append(f'<div class="wide">{c}</div>')
@@ -381,7 +387,11 @@ def post_main(ctx, p, newer, older, rel=()):
     sub = f'<p class="subtitle">{ph(p["subtitle"])}</p>' if p.get('subtitle') else ''
     th = (f'<a class="theme" href="{ctx.url("theme", p["theme"])}">{esc(p["theme"])}</a>' if p['theme'] in THEMES and not ctx.preview
           else f'<span class="theme">{esc(p["theme"])}</span>')
-    head = (f'<header class="post-head"><p class="meta">{th}{vol}</p>'
+    crumb = ('' if ctx.preview else
+             f'<nav class="crumbs" aria-label="現在の場所"><a href="/">表紙</a><span aria-hidden="true">›</span>'
+             f'<a href="{ctx.url("blog")}">記事</a>' + (f'<span aria-hidden="true">›</span><a href="{ctx.url("theme", p["theme"])}">{esc(p["theme"])}</a>'
+                                                       if p['theme'] in THEMES else '') + '</nav>')
+    head = (f'<header class="post-head">{crumb}<p class="meta">{th}{vol}</p>'
             f'<h1>{ph(p["title"])}</h1>{sub}<ul class="meta dates">{"".join(rows)}</ul></header>')
     a = s['author']
     made = (f'この記事は、{p["origin"]}で公開した文章を、この場所に移すにあたって整え直したものです。'
@@ -616,7 +626,8 @@ def build_site(src, out, site):
                                                    og_type='profile', og=og_site))
     write(out / '404.html', layout(ctx, title=f'ページが見つかりません｜{site["title"]}', desc=site['description'], path='/404.html', noindex=True,
                                    main='<div class="pagehead wrap"><h1>ページが見つかりません</h1></div>'
-                                        '<div class="wrap"><p>住所が変わったか、まだ無いページです。<a href="/">表紙へ戻る</a></p></div>'))
+                                        '<div class="wrap"><p>住所が変わったか、まだ無いページです。</p>'
+                                        '<p><a href="/blog/">記事の一覧を見る</a>　<a href="/">表紙へ戻る</a></p></div>'))
     (out / 'assets').mkdir(parents=True, exist_ok=True)
     shutil.copy(src / 'assets' / 'site.css', out / 'assets' / 'site.css')
     if site.get('ga4'):
