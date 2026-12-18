@@ -23,7 +23,12 @@
     "url": "https://www.sparkle-career.co.jp/",
     "message": "https://www.sparkle-career.co.jp/message/",
     "contact": "https://www.sparkle-career.co.jp/contact/",
-    "for_companies": "https://www.sparkle-career.co.jp/for-companies/"
+    "for_companies": "https://www.sparkle-career.co.jp/for-companies/",
+    "logo": "https://www.sparkle-career.co.jp/static/site/logo-full.png",
+    "same_as": [
+      "https://www.sparkle-career.co.jp/",
+      "https://www.sparkle-career.co.jp/message/"
+    ]
   },
   "same_as": [
     "https://www.sparkle-career.co.jp/message/",
@@ -62,5 +67,11 @@
     "portrait": true
   },
   "indexnow_key": "8c9d4faf295545d3884891705bc79e2e",
-  "ga4": "G-Q418QD2GDJ"
+  "ga4": "G-Q418QD2GDJ",
+  "knows_about": [
+    "介護の転職",
+    "介護・障がい福祉の施設長・管理者のキャリア",
+    "キャリア相談",
+    "介護・福祉の人材採用"
+  ]
 }

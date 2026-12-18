@@ -222,3 +222,23 @@ img{max-width:100%}
 .zu .zu-r{font-size:19px;font-weight:700}
 .zu .zu-s{font-size:18px;font-weight:500;fill:var(--sub)}
 .zu figcaption{font-family:var(--gothic);font-size:13.5px;line-height:1.8;color:var(--sub);text-align:center;margin-top:14px;letter-spacing:.04em;word-break:keep-all;text-wrap:balance}
+
+/* 見やすさの直し（2026/12/19） */
+.hero-rinen{margin:18px 0 0;font-size:.92rem;line-height:1.9;color:var(--ink);font-weight:700;letter-spacing:.08em}
+.hero-rinen-l{display:inline-block;margin-right:.8em;font-family:var(--gothic);font-size:11.5px;font-weight:700;letter-spacing:.12em;color:var(--green-ink)}
+.dates-one{display:flex;flex-wrap:wrap;gap:.2em .4em;margin:14px 0 0;font-family:var(--gothic);font-size:13.5px;color:var(--sub);letter-spacing:.04em}
+.dates-end{margin:44px 0 0;padding-top:20px;border-top:1px solid var(--line)}
+.dates-end .dates{margin:0}
+.body p{text-wrap:pretty}
+@media (max-width:767px){
+  .cover-pic{height:360px}
+  .shiori{margin-top:-318px;padding:24px 12px 18px}
+  .hero-q{font-size:25px}
+  .shiori-mark{margin-top:16px}
+  .intro{grid-column:1/-1;padding-top:34px}
+  .hero-lead{font-size:.98rem}
+  .intro-links{flex-direction:row;flex-wrap:wrap}
+}
+.dates-end .dates{display:block}
+.dates-end .dates li{display:flex;gap:1em}
+.latest .excerpt{word-break:normal;text-wrap:pretty}

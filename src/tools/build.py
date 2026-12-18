@@ -313,8 +313,16 @@ def cover(ctx):
     return (f'<section class="cover{"" if cv else " cover-plain"}">{pic}<div class="cover-body">'
             f'<div class="shiori"><h1 class="hero-q">{q}</h1>{STAR.replace("endmark", "shiori-mark")}</div>'
             f'<div class="intro"><p class="hero-lead">{ph(s["lead"])}</p>'
+            + (f'<p class="hero-rinen"><span class="hero-rinen-l">企業理念</span>{esc(s["rinen"])}</p>' if s.get('rinen') else '') +
             f'<p class="intro-links"><a class="btn" href="{ctx.url("blog")}">記事を読む</a>'
             f'<a class="btn btn-ghost" href="{ctx.url("about")}">プロフィール</a></p></div></div></section>')
+
+
+def first_line(p):
+    """表紙のカードに出す一文。検索向けの説明文ではなく、記事の冒頭の言い切り（本文の最初の段落）を出す（2026/12/19）。"""
+    m = re.search(r'<p>(.*?)</p>', p['html'], re.S)
+    t = html.unescape(re.sub(r'<[^>]+>', '', m.group(1))).strip() if m else ''
+    return t if t and len(t) <= 120 else p['excerpt']
 
 
 def home_main(ctx, posts):
@@ -326,7 +334,7 @@ def home_main(ctx, posts):
     link = ctx.url('post', p['slug'])
     sub = f'<p class="subtitle">{ph(p["subtitle"])}</p>' if p.get('subtitle') else ''
     out.append(f'<section class="latest wide"><h2 class="label">新しい記事</h2><div class="latest-in">{line_meta(p)}'
-               f'<h3><a href="{link}">{ph(p["title"])}</a></h3>{sub}<p class="excerpt">{ph(p["excerpt"])}</p>'
+               f'<h3><a href="{link}">{ph(p["title"])}</a></h3>{sub}<p class="excerpt">{ph(first_line(p))}</p>'
                f'<a class="more" href="{link}">この記事を読む</a></div></section>')
     if posts[1:]:
         # 表紙には新しい順に8本だけ。続きはテーマ別と記事の一覧へ（2026/12/17。44本が全部並ぶと、スマホでとても長かった）
@@ -382,7 +390,11 @@ def post_main(ctx, p, newer, older, rel=()):
     for key, label in labels:
         if p.get(key):
             rows.append(f'<li><span>{label}</span><span><time datetime="{p[key]}">{jdate(p[key])}</time></span></li>')
-    rows.append(f'<li><span>読む時間の目安</span><span>約{p["minutes"]}分</span></li>')
+    first_key = labels[0][0]
+    top = (f'<p class="meta dates-one"><time datetime="{p[first_key]}">{jdate(p[first_key])}</time>'
+           f'<span aria-hidden="true">・</span><span>約{p["minutes"]}分で読めます</span></p>')
+    draft_row = rows[0] if p['draft'] else ''
+    date_rows = rows[1:] if p['draft'] else rows
     vol = f'<span>Vol.{int(p["vol"]):02d}</span>' if p.get('vol') else ''
     sub = f'<p class="subtitle">{ph(p["subtitle"])}</p>' if p.get('subtitle') else ''
     th = (f'<a class="theme" href="{ctx.url("theme", p["theme"])}">{esc(p["theme"])}</a>' if p['theme'] in THEMES and not ctx.preview
@@ -392,7 +404,8 @@ def post_main(ctx, p, newer, older, rel=()):
              f'<a href="{ctx.url("blog")}">記事</a>' + (f'<span aria-hidden="true">›</span><a href="{ctx.url("theme", p["theme"])}">{esc(p["theme"])}</a>'
                                                        if p['theme'] in THEMES else '') + '</nav>')
     head = (f'<header class="post-head">{crumb}<p class="meta">{th}{vol}</p>'
-            f'<h1>{ph(p["title"])}</h1>{sub}<ul class="meta dates">{"".join(rows)}</ul></header>')
+            f'<h1>{ph(p["title"])}</h1>{sub}{("<ul class=\"meta dates\">" + draft_row + "</ul>") if draft_row else ""}{top}</header>')
+    dates_end = f'<section class="dates-end"><h2 class="label">この記事の日付</h2><ul class="meta dates">{"".join(date_rows)}</ul></section>'
     a = s['author']
     made = (f'この記事は、{p["origin"]}で公開した文章を、この場所に移すにあたって整え直したものです。'
             if p.get('origin') else s['made_note'])
@@ -415,7 +428,7 @@ def post_main(ctx, p, newer, older, rel=()):
     body = p['html']
     if ctx.preview:
         body = re.sub(r'href="/blog/([a-z0-9-]+)/"', r'href="#post-\1"', body)
-    return f'<article class="post wrap">{head}<div class="body">{body}</div>{STAR}{author}{rel_html}{connect(ctx)}{pager}</article>'
+    return f'<article class="post wrap">{head}<div class="body">{body}</div>{STAR}{dates_end}{author}{rel_html}{connect(ctx)}{pager}</article>'
 
 
 def page_main(ctx, pg):
@@ -503,6 +516,15 @@ def person_ld(s):
            'worksFor': {'@type': 'Organization', 'name': s['company']['name'], 'url': s['company']['url']},
            'description': f"{s['author']['job']}。{s['author']['bio']}",
            'url': f'{base}/', 'sameAs': s['same_as']}
+    # 何に詳しい人かを、検索とAIに伝える（2026/12/19）
+    if s.get('knows_about'):
+        who['knowsAbout'] = s['knows_about']
+    c = s['company']
+    who['worksFor'] = {'@type': 'Organization', '@id': f"{c['url'].rstrip('/')}/#organization", 'name': c['name'], 'url': c['url']}
+    if c.get('logo'):
+        who['worksFor']['logo'] = c['logo']
+    if c.get('same_as'):
+        who['worksFor']['sameAs'] = c['same_as']
     if (s.get('photo') or {}).get('portrait'):
         who['image'] = f'{base}/assets/img/portrait.jpg'
     return who
