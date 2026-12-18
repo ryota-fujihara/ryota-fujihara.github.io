@@ -211,3 +211,14 @@ img{max-width:100%}
 .all{margin:4px auto 32px;text-align:center}
 @media (max-width:420px){.rinen-t{font-size:1.18rem;letter-spacing:.08em;white-space:nowrap}}
 .body li{text-wrap:balance}
+
+/* 記事の図（2026/12/19） */
+.body figure.zu{margin:2.8em 0;padding:26px 14px 18px;background:var(--mist);border-radius:18px}
+.zu svg{display:block;width:100%;height:auto;max-width:520px;margin:0 auto}
+.zu text{font-family:var(--gothic);fill:var(--ink)}
+.zu .zu-b{font-size:23px;font-weight:700}
+.zu .zu-c{font-size:22px;font-weight:700;fill:var(--green-ink)}
+.zu .zu-m{font-size:18px;font-weight:700}
+.zu .zu-r{font-size:19px;font-weight:700}
+.zu .zu-s{font-size:18px;font-weight:500;fill:var(--sub)}
+.zu figcaption{font-family:var(--gothic);font-size:13.5px;line-height:1.8;color:var(--sub);text-align:center;margin-top:14px;letter-spacing:.04em;word-break:keep-all;text-wrap:balance}
