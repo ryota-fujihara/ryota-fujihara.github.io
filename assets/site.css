@@ -242,3 +242,16 @@ img{max-width:100%}
 .dates-end .dates{display:block}
 .dates-end .dates li{display:flex;gap:1em}
 .latest .excerpt{word-break:normal;text-wrap:pretty}
+
+/* 色の役割を分ける案（2026/12/19）：緑はボタンとリンク、金はきらめき（ラベル・札・星・企業理念） */
+:root{--gold-ink:#94620E;--gold-mist:#FDF4E1}
+.label{color:var(--gold-ink)}
+.label::before{background:linear-gradient(90deg,var(--gold),#F7CF7A)}
+.meta .theme{background:var(--gold-mist);color:var(--gold-ink)}
+.hero-rinen-l{color:var(--gold-ink)}
+.related .s{color:var(--gold-ink)}
+.related a{border-color:rgba(240,180,65,.45)}
+.body h2::before{background:linear-gradient(90deg,var(--gold),#F7CF7A)}
+/* 写真に、朝の日差しのような暖かい光を少しだけ */
+.cover-pic{position:relative}
+.cover-pic::after{content:"";position:absolute;inset:0;pointer-events:none;background:radial-gradient(120% 90% at 85% 8%,rgba(255,214,140,.38),rgba(255,214,140,0) 60%),linear-gradient(180deg,rgba(255,236,200,.10),rgba(255,236,200,0))}
