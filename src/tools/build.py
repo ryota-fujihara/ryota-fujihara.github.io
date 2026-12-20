@@ -227,6 +227,12 @@ class Ctx:
 
 
 # テーマ別の記事一覧の住所（2026/12/17）。テーマを足したらここにも足す
+THEME_DESC = {
+    '経営の判断': '経営者として何をどう決めたのか、その理由まで書いています。',
+    '会社の考え方': 'キャリア相談で何を大切にしているのか、私たちの考え方を書いています。',
+    '人材業界': '介護の転職と、転職エージェントという仕事について書いています。',
+    '代表の歩み': '創業までの歩みと、その時々に考えたことを書いています。',
+}
 THEMES = {'経営の判断': 'keiei', '会社の考え方': 'kangaekata', '人材業界': 'jinzai-gyokai', '代表の歩み': 'ayumi'}
 
 
@@ -662,7 +668,7 @@ def build_site(src, out, site):
         if not mine:
             continue
         tpath = f'/blog/theme/{tslug}/'
-        tdesc = f'スパークルキャリア代表・藤原亮太が「{theme}」について書いた記事の一覧です（{len(mine)}本）。'
+        tdesc = f'大阪の介護専門の転職エージェント、スパークルキャリアの代表・藤原亮太が「{theme}」について書いた記事の一覧です（{len(mine)}本）。' + THEME_DESC.get(theme, '')
         t_ld = {'@context': 'https://schema.org', '@type': 'CollectionPage', 'name': f'{theme}｜{site["title"]}',
                 'url': f'{base}{tpath}', 'inLanguage': 'ja', 'description': tdesc, 'about': theme,
                 'author': {'@id': who['@id']}, 'isPartOf': {'@type': 'WebSite', 'name': site['title'], 'url': f'{base}/'},
