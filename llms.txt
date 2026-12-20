@@ -12,6 +12,11 @@
 - [記事の一覧](https://ryota.sparkle-career.co.jp/blog/): 53本
 - [全文（AI向け）](https://ryota.sparkle-career.co.jp/llms-full.txt): すべての記事の本文
 
+## はじめての方へ
+- [どんな考えで、この会社をつくっているのか](https://ryota.sparkle-career.co.jp/blog/hajimeni/): 人前で話せなかった少年が、9回の転職と挫折を経て、介護専門の転職エージェントをつくりました。この会社をどんな考えで経営しているのか。第1回は、その根っこを書きます。
+- [転職をすすめない日もある](https://ryota.sparkle-career.co.jp/blog/career-soudan/): 転職エージェントの面談で、私たちは条件や年収より先に、転職を考えたきっかけと背景をお聞きします。求人を紹介する前に、あなたが本当は何を大切にしたいのかを一緒に言葉にする、スパークルキャリアのキャリア相談のことを書きます。
+- [勧める人に、お金の事情を挟まない](https://ryota.sparkle-career.co.jp/blog/susumeru-hito/): スパークルキャリアでは、あなたに相談や転職を勧める人が、勧めたことでお金を得る仕組みを置いていません。紹介料も、担当者個人の歩合もない理由を書きます。
+
 ## テーマ
 - [経営の判断](https://ryota.sparkle-career.co.jp/blog/theme/keiei/): 4本
 - [会社の考え方](https://ryota.sparkle-career.co.jp/blog/theme/kangaekata/): 30本

@@ -68,6 +68,10 @@
   },
   "indexnow_key": "8c9d4faf295545d3884891705bc79e2e",
   "ga4": "G-Q418QD2GDJ",
+  "start": {
+    "label": "はじめての方へ",
+    "posts": ["hajimeni", "career-soudan", "susumeru-hito"]
+  },
   "knows_about": [
     "介護の転職",
     "介護・障がい福祉の施設長・管理者のキャリア",

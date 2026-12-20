@@ -342,8 +342,18 @@ def first_line(p):
     return t if t and len(t) <= 120 else p['excerpt']
 
 
+def start_list(ctx, posts):
+    """はじめての方へ：初めて来た人が最初に読む3本（site.json の "start"。2026/12/20 亮太さんの任せで選んだ）。今の一覧の形をそのまま使う"""
+    st = ctx.site.get('start') or {}
+    by = {p['slug']: p for p in posts}
+    mine = [by[s] for s in st.get('posts', []) if s in by]
+    return post_list(ctx, mine, esc(st.get('label', 'はじめての方へ'))) if mine else ''
+
+
 def home_main(ctx, posts):
     out = [cover(ctx)]
+    if posts and start_list(ctx, posts):
+        out.append(start_list(ctx, posts))
     if not posts:
         out.append('<section class="wide"><p>記事は準備中です。</p></section>')
         return '\n'.join(out)
@@ -448,11 +458,12 @@ def post_main(ctx, p, newer, older, rel=()):
     return f'<article class="post wrap">{head}<div class="body">{body}</div>{STAR}{dates_end}{author}{rel_html}{connect(ctx)}{pager}</article>'
 
 
-def page_main(ctx, pg):
+def page_main(ctx, pg, posts=()):
     fig = ''
     if pg.get('slug') == 'about' and (ctx.site.get('photo') or {}).get('portrait'):
         fig = f'<figure class="portrait">{picture(ctx, "portrait", "藤原亮太", 720, 960, first=True)}</figure>'
-    return f'<article class="page wrap"><h1>{ph(pg["title"])}</h1>{fig}<div class="body">{pg["html"]}</div></article>'
+    start = start_list(ctx, list(posts)) if pg.get('slug') == 'about' and posts else ''
+    return f'<article class="page wrap"><h1>{ph(pg["title"])}</h1>{fig}<div class="body">{pg["html"]}</div></article>{start}'
 
 
 CSP = ("default-src 'none'; style-src 'self' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; "
@@ -706,7 +717,7 @@ def build_site(src, out, site):
             {'@type': 'ListItem', 'position': 1, 'name': site['name'], 'item': f'{base}/'},
             {'@type': 'ListItem', 'position': 2, 'name': pg['title'], 'item': f'{base}/about/'}]}
         write(out / 'about' / 'index.html', layout(ctx, title=f'{pg["title"]}｜{site["role"]}', desc=pg['excerpt'],
-                                                   path='/about/', main=page_main(ctx, pg), current='about', jsonld=(prof, about_crumb),
+                                                   path='/about/', main=page_main(ctx, pg, posts), current='about', jsonld=(prof, about_crumb),
                                                    og_type='profile', og=og_site))
     write(out / '404.html', layout(ctx, title=f'ページが見つかりません｜{site["title"]}', desc=site['description'], path='/404.html', noindex=True,
                                    main='<div class="pagehead wrap"><h1>ページが見つかりません</h1></div>'
@@ -768,7 +779,13 @@ def build_site(src, out, site):
                  site['made_note'], '',
                  '## この場所について', f'- [藤原亮太について]({base}/about/): {pages["about"]["excerpt"]}' if 'about' in pages else f'- [藤原亮太について]({base}/about/)',
                  f'- [記事の一覧]({base}/blog/): {len(posts)}本', f'- [全文（AI向け）]({base}/llms-full.txt): すべての記事の本文',
-                 '', '## テーマ']
+                 ]
+        st = site.get('start') or {}
+        by = {p['slug']: p for p in posts}
+        if st.get('posts'):
+            lines += ['', f'## {st.get("label", "はじめての方へ")}']
+            lines += [f'- [{by[s]["title"]}]({base}/blog/{s}/): {by[s]["excerpt"]}' for s in st['posts'] if s in by]
+        lines += ['', '## テーマ']
         lines += [f'- [{k}]({base}/blog/theme/{v}/): {sum(1 for p in posts if p["theme"] == k)}本'
                   for k, v in THEMES.items() if any(p['theme'] == k for p in posts)]
         lines += ['', '## 記事']
