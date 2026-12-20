@@ -2,7 +2,7 @@
 
 - 記事は `content/posts/` に1本1ファイル（.md）。先頭の `---` の中に、題名・テーマ・日付を書く
 - `draft: true` の記事は本番には出ない。載せるときは `draft: false` にして `date`（載せた日）を入れる
-- 組み立て：`python3 tools/build.py . 出力先 --preview 確認用.html`（必要なもの：`pip install markdown budoux`）
+- 組み立て：`python3 tools/build.py . 出力先 --preview 確認用.html`（必要なもの：`pip install markdown budoux==0.10.0`。budoux の版が違うと、見出しの折り返し位置が少し変わる）
 - 出力先の中身を、GitHubの置き場所（ryota-fujihara.github.io）の一番上に置くと公開される
 - サイトの名前・住所・案内の文は `site.json`、見た目は `assets/site.css`
 
@@ -44,3 +44,11 @@
 - 顔写真を出す・出さないは、site.json の "photo"（avatar＝書いた人と共有されたときの画像、portrait＝プロフィール）。表紙は、人が写らない並木道の写真にしている（2026/12/12、亮太さんの希望）
 - メンバーやお客様が写っている写真は使わない
 - 会社へつなぐ案内（記事の終わりと表紙の下）の文は、site.json の "connect"。下の帯の企業理念は "rinen"
+
+## 検索とAIに向けた設定（2026/12/20 追加）
+- 検索に載せるページには `max-image-preview:large,max-snippet:-1`（大きな画像と長めの抜粋を出してよい）
+- 記事には `article:published_time`・`article:modified_time`・`article:section`・`article:author`、全ページに `twitter:creator` と `og:image:alt`
+- 構造化データ：WebSite に @id・説明・publisher、BlogPosting に文字数・読む時間・副題・画像の大きさ・書いた人の sameAs、プロフィールにパンくず
+- 記事の一覧の説明文は、表紙と別の文（本数とテーマから自動で作る）
+- サイトマップ：表紙・一覧・テーマ別にも、いちばん新しい記事の日付を lastmod として付ける
+- llms.txt：題名→引用の要約→書いた人・企業理念・詳しいこと→この場所→テーマ（本数）→記事（テーマ・日付つき）→スパークルキャリアの順

@@ -476,24 +476,47 @@ def ga_tags(site):
             '<script src="/assets/ga.js"></script>\n')
 
 
-def layout(ctx, *, title, desc, path, main, current='', jsonld=(), og_type='website', og='', noindex=False):
+def x_handle(site):
+    """X（旧Twitter）のアカウント名（@つき）。same_as の x.com の住所から取る。"""
+    for u in site.get('same_as', []):
+        m = re.match(r'https://(?:x|twitter)\.com/([A-Za-z0-9_]+)/?$', u)
+        if m:
+            return '@' + m.group(1)
+    return ''
+
+
+def layout(ctx, *, title, desc, path, main, current='', jsonld=(), og_type='website', og='', noindex=False, og_alt='', article=None):
     s = ctx.site
     base = s['base_url'].rstrip('/')
     ogv = ''
     if og and ctx.out and (ctx.out / 'assets' / 'og' / f'{og}.png').exists():
         ogv = '?v=' + ver(ctx.out / 'assets' / 'og' / f'{og}.png')
     card = (f'<meta property="og:image" content="{base}/assets/og/{og}.png{ogv}">\n<meta property="og:image:width" content="1200">\n'
-            f'<meta property="og:image:height" content="630">\n<meta name="twitter:card" content="summary_large_image">'
+            f'<meta property="og:image:height" content="630">\n<meta property="og:image:alt" content="{esc(og_alt or title)}">\n'
+            f'<meta name="twitter:card" content="summary_large_image">'
             if og else '<meta name="twitter:card" content="summary">')
+    # Xで共有されたときに、書いた人のアカウントを出す（2026/12/20）
+    xh = x_handle(s)
+    if xh:
+        card += f'\n<meta name="twitter:creator" content="{esc(xh)}">'
+    # 記事の公開日・更新日・テーマ・書いた人を、SNSと検索に伝える（2026/12/20）
+    if article:
+        card += (f'\n<meta property="article:published_time" content="{article["published"]}T00:00:00+09:00">'
+                 f'\n<meta property="article:modified_time" content="{article["modified"]}T00:00:00+09:00">'
+                 f'\n<meta property="article:section" content="{esc(article["section"])}">'
+                 f'\n<meta property="article:author" content="{base}/about/">')
     me = ''.join(f'<link rel="me" href="{esc(u)}">\n' for u in s['same_as'])
     ld = ''.join(f'<script type="application/ld+json">{json.dumps(x, ensure_ascii=False)}</script>\n' for x in jsonld)
     # site.json の "noindex": true のあいだは、全ページが検索に載らない。「ページが見つかりません」のページは、いつも載せない
-    noidx = '<meta name="robots" content="noindex,follow">\n' if (s.get('noindex') or noindex) else ''
+    # 検索に載せるページは、検索結果やDiscoverで大きな画像と長めの抜粋を出してよいと伝える（2026/12/20）
+    noidx = ('<meta name="robots" content="noindex,follow">\n' if (s.get('noindex') or noindex)
+             else '<meta name="robots" content="max-image-preview:large,max-snippet:-1">\n')
     return f'''<!DOCTYPE html>
 <html lang="ja">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#FAFBFF">
 <meta http-equiv="Content-Security-Policy" content="{csp(s) if not ctx.preview else CSP}">
 {"" if ctx.preview or s.get("noindex") or noindex else ga_tags(s)}<meta name="referrer" content="strict-origin-when-cross-origin">
 {noidx}<title>{esc(title)}</title>
@@ -542,7 +565,10 @@ def person_ld(s):
     if c.get('same_as'):
         who['worksFor']['sameAs'] = c['same_as']
     if (s.get('photo') or {}).get('portrait'):
-        who['image'] = f'{base}/assets/img/portrait.jpg'
+        who['image'] = {'@type': 'ImageObject', 'url': f'{base}/assets/img/portrait.jpg', 'width': 720, 'height': 960}
+    # プロフィールのページを、この人の説明のページとして結ぶ（2026/12/20）
+    who['mainEntityOfPage'] = f'{base}/about/'
+    who['knowsLanguage'] = 'ja'
     return who
 
 
@@ -594,8 +620,8 @@ def build_site(src, out, site):
     posts, pages = load(src, with_drafts=False)
     base = site['base_url'].rstrip('/')
     who = person_ld(site)
-    web = {'@context': 'https://schema.org', '@type': 'WebSite', 'name': site['title'], 'url': f'{base}/',
-           'inLanguage': 'ja', 'author': {'@id': who['@id']}}
+    web = {'@context': 'https://schema.org', '@type': 'WebSite', '@id': f'{base}/#website', 'name': site['title'], 'url': f'{base}/',
+           'description': site['description'], 'inLanguage': 'ja', 'author': {'@id': who['@id']}, 'publisher': {'@id': who['@id']}}
     if out.exists():
         shutil.rmtree(out)
     face = src / 'assets' / 'img' / 'avatar.jpg'
@@ -613,7 +639,11 @@ def build_site(src, out, site):
     blog_crumb = {'@context': 'https://schema.org', '@type': 'BreadcrumbList', 'itemListElement': [
         {'@type': 'ListItem', 'position': 1, 'name': site['name'], 'item': f'{base}/'},
         {'@type': 'ListItem', 'position': 2, 'name': '記事', 'item': f'{base}/blog/'}]}
-    write(out / 'blog' / 'index.html', layout(ctx, title=f'記事｜{site["title"]}', desc=site['description'], path='/blog/',
+    # 記事の一覧の説明文は、表紙と同じ文にしない（検索で同じ説明が2ページに並ばないように。2026/12/20）
+    blog_desc = (f'スパークルキャリア代表・藤原亮太が書いた記事の一覧です（{len(posts)}本）。テーマは'
+                 + '・'.join(k for k in THEMES if any(p['theme'] == k for p in posts)) + '。')
+    blog_ld['description'] = blog_desc
+    write(out / 'blog' / 'index.html', layout(ctx, title=f'記事｜{site["title"]}', desc=blog_desc, path='/blog/',
                                               main=blog_main(ctx, posts), current='blog', jsonld=(blog_ld, blog_crumb), og=og_site))
     for theme, tslug in THEMES.items():
         mine = [p for p in posts if p['theme'] == theme]
@@ -645,9 +675,13 @@ def build_site(src, out, site):
               'inLanguage': 'ja', 'url': f'{base}{path}', 'mainEntityOfPage': f'{base}{path}',
               'author': {'@id': who['@id'], '@type': 'Person', 'name': site['author']['name'], 'url': f'{base}/about/'},
               'publisher': {'@id': who['@id']}, 'isPartOf': {'@type': 'WebSite', 'name': site['title'], 'url': f'{base}/'},
-              'articleSection': p['theme']}
+              'articleSection': p['theme'], 'wordCount': plain_len(p['html']),
+              'timeRequired': f'PT{p["minutes"]}M', 'isAccessibleForFree': True}
+        if p.get('subtitle'):
+            ld['alternativeHeadline'] = p['subtitle']
+        ld['author']['sameAs'] = site['same_as']
         if og:
-            ld['image'] = f'{base}/assets/og/{og}.png'
+            ld['image'] = {'@type': 'ImageObject', 'url': f'{base}/assets/og/{og}.png', 'width': 1200, 'height': 630}
         crumb = {'@context': 'https://schema.org', '@type': 'BreadcrumbList', 'itemListElement': [
             {'@type': 'ListItem', 'position': 1, 'name': site['name'], 'item': f'{base}/'},
             {'@type': 'ListItem', 'position': 2, 'name': '記事', 'item': f'{base}/blog/'},
@@ -660,13 +694,18 @@ def build_site(src, out, site):
                                         'acceptedAnswer': {'@type': 'Answer', 'text': a}} for q, a in faq]})
         write(out / 'blog' / p['slug'] / 'index.html',
               layout(ctx, title=f'{p["title"]}｜{site["title"]}', desc=p['excerpt'], path=path,
-                     main=post_main(ctx, p, newer, older, related_posts(posts, p, newer, older)), current='blog', jsonld=tuple(lds), og_type='article', og=og))
+                     main=post_main(ctx, p, newer, older, related_posts(posts, p, newer, older)), current='blog', jsonld=tuple(lds), og_type='article', og=og,
+                     article={'published': p['date'], 'modified': p.get('updated') or p['date'], 'section': p['theme']}))
     if 'about' in pages and not pages['about']['draft']:
         pg = pages['about']
         prof = {'@context': 'https://schema.org', '@type': 'ProfilePage', 'url': f'{base}/about/', 'inLanguage': 'ja',
-                'mainEntity': {k: v for k, v in who.items() if k != '@context'}}
+                'isPartOf': {'@id': f'{base}/#website'},
+                'mainEntity': {k: v for k, v in who.items() if k not in ('@context', 'mainEntityOfPage')}}
+        about_crumb = {'@context': 'https://schema.org', '@type': 'BreadcrumbList', 'itemListElement': [
+            {'@type': 'ListItem', 'position': 1, 'name': site['name'], 'item': f'{base}/'},
+            {'@type': 'ListItem', 'position': 2, 'name': pg['title'], 'item': f'{base}/about/'}]}
         write(out / 'about' / 'index.html', layout(ctx, title=f'{pg["title"]}｜{site["role"]}', desc=pg['excerpt'],
-                                                   path='/about/', main=page_main(ctx, pg), current='about', jsonld=(prof,),
+                                                   path='/about/', main=page_main(ctx, pg), current='about', jsonld=(prof, about_crumb),
                                                    og_type='profile', og=og_site))
     write(out / '404.html', layout(ctx, title=f'ページが見つかりません｜{site["title"]}', desc=site['description'], path='/404.html', noindex=True,
                                    main='<div class="pagehead wrap"><h1>ページが見つかりません</h1></div>'
@@ -698,6 +737,14 @@ def build_site(src, out, site):
     if (out / 'about' / 'index.html').exists():
         urls.append(f'{base}/about/')
     last = {f'{base}/blog/{p["slug"]}/': (p.get('updated') or p['date']) for p in posts}
+    # 表紙・一覧・テーマ別の一覧にも、いちばん新しい記事の日付を「最後に変わった日」として付ける（2026/12/20）
+    if posts:
+        newest = max(last.values())
+        last[f'{base}/'] = last[f'{base}/blog/'] = newest
+        for k, v in THEMES.items():
+            mine = [(p.get('updated') or p['date']) for p in posts if p['theme'] == k]
+            if mine:
+                last[f'{base}/blog/theme/{v}/'] = max(mine)
     # 置き場に一緒に入れる元の文章（/src/）は、検索が見に来ないようにする
     robots = ['User-agent: *', 'Allow: /', 'Disallow: /src/']
     if site.get('noindex'):
@@ -708,12 +755,27 @@ def build_site(src, out, site):
                                    + ''.join(f'<url><loc>{u}</loc>' + (f'<lastmod>{last[u]}</lastmod>' if u in last else '') + '</url>'
                                              for u in urls) + '</urlset>\n')
         write(out / 'robots.txt', '\n'.join(robots + [f'Sitemap: {base}/sitemap.xml']) + '\n')
-        lines = [f'# {site["title"]}', '', site['description'], site['made_note'], '', '## 記事']
-        lines += [f'- [{p["title"]}]({base}/blog/{p["slug"]}/): {p["excerpt"]}' for p in posts]
-        lines += ['', '## テーマ'] + [f'- [{k}]({base}/blog/theme/{v}/)' for k, v in THEMES.items() if any(p['theme'] == k for p in posts)]
-        lines += ['', '## この場所について', f'- [藤原亮太について]({base}/about/)', f'- [スパークルキャリア 公式HP]({site["company"]["url"]})']
+        # llms.txt の形（題名・引用の要約・本文・節ごとのリンク）にそろえる。誰が書いた場所かを先に書く（2026/12/20）
+        a = site['author']
+        lines = [f'# {site["title"]}', '', f'> {site["description"]}', '',
+                 f'書いた人：{a["name"]}（{a["kana"]}）。{a["job"]}。{a["bio"]}',
+                 f'企業理念：{site["rinen"]}' if site.get('rinen') else '',
+                 ('詳しいこと：' + '、'.join(site['knows_about'])) if site.get('knows_about') else '',
+                 site['made_note'], '',
+                 '## この場所について', f'- [藤原亮太について]({base}/about/): {pages["about"]["excerpt"]}' if 'about' in pages else f'- [藤原亮太について]({base}/about/)',
+                 f'- [記事の一覧]({base}/blog/): {len(posts)}本', f'- [全文（AI向け）]({base}/llms-full.txt): すべての記事の本文',
+                 '', '## テーマ']
+        lines += [f'- [{k}]({base}/blog/theme/{v}/): {sum(1 for p in posts if p["theme"] == k)}本'
+                  for k, v in THEMES.items() if any(p['theme'] == k for p in posts)]
+        lines += ['', '## 記事']
+        lines += [f'- [{p["title"]}]({base}/blog/{p["slug"]}/): {p["excerpt"]}（{p["theme"]}・{p["date"]}）' for p in posts]
+        c = site['company']
+        lines += ['', '## スパークルキャリア', f'- [公式HP]({c["url"]}): 大阪を拠点にする介護専門の転職エージェント',
+                  f'- [代表メッセージ]({c["message"]})', f'- [キャリア相談]({c["contact"]})', f'- [法人の方へ]({c["for_companies"]})']
+        lines = [x for i, x in enumerate(lines) if x or (i and lines[i - 1])]
         write(out / 'llms.txt', '\n'.join(lines) + '\n')
-        full = [f'# {site["title"]}', '', site['description'], site['made_note'], '']
+        full = [f'# {site["title"]}', '', f'> {site["description"]}', '',
+                f'書いた人：{a["name"]}（{a["kana"]}）。{a["job"]}。{a["bio"]}', site['made_note'], '']
         for p in posts:
             full += [f'## {p["title"]}' + (f'｜{p["subtitle"]}' if p.get('subtitle') else ''),
                      (f'初出（{p["origin"]}）: {p["date"]}　この場所に載せた日: {p["updated"]}' if p.get('origin')
