@@ -19,7 +19,8 @@ KEEP = []  # 途中で折り返したくない言葉（site.json の keep_togeth
 
 STAR = ('<svg class="endmark" viewBox="0 0 64 64" aria-hidden="true"><path d="M32 4c2.2 17.4 10.6 25.8 28 28'
         '-17.4 2.2-25.8 10.6-28 28-2.2-17.4-10.6-25.8-28-28 17.4-2.2 25.8-10.6 28-28z"/></svg>')
-FAVICON = ('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" fill="#fff"/>'
+# 地は光白（#FAFBFF）。見た目の決まり「真っ白を地に使わない」に合わせる（2026/12/20 亮太さんがAを選んだ）
+FAVICON = ('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" fill="#FAFBFF"/>'
            '<path fill="#1E2D3D" d="M32 4c2.2 17.4 10.6 25.8 28 28-17.4 2.2-25.8 10.6-28 28-2.2-17.4-10.6-25.8-28-28 17.4-2.2 25.8-10.6 28-28z"/></svg>')
 FONTS = ('<link rel="preconnect" href="https://fonts.googleapis.com">'
          '<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>'
@@ -596,12 +597,12 @@ def load(src, with_drafts):
 
 
 def touch_icon(dest, size=180):
-    """スマホのホーム画面に置いたときの印（ファビコンと同じ星の形）。2026/12/17"""
+    """スマホのホーム画面に置いたときの印（ファビコンと同じ星の形）。2026/12/17。地は光白（2026/12/20）"""
     import math
     from PIL import Image, ImageDraw
     k = 4
     s = size * k
-    im = Image.new('RGB', (s, s), '#ffffff')
+    im = Image.new('RGB', (s, s), '#FAFBFF')
     c, r = s / 2, s * 0.40
     pts = [(c + r * math.copysign(abs(math.cos(a)) ** 3, math.cos(a)), c + r * math.copysign(abs(math.sin(a)) ** 3, math.sin(a)))
            for a in (i * 2 * math.pi / 720 for i in range(720))]
@@ -720,6 +721,9 @@ def build_site(src, out, site):
         shutil.copytree(src / 'assets' / 'img', out / 'assets' / 'img', dirs_exist_ok=True)
     write(out / 'assets' / 'favicon.svg', FAVICON)
     touch_icon(out / 'assets' / 'apple-touch-icon.png')
+    # /favicon.ico を見に来る古い仕組みのために、同じ印を置く（16・32・48。2026/12/20）
+    from PIL import Image
+    Image.open(out / 'assets' / 'apple-touch-icon.png').save(out / 'favicon.ico', sizes=[(16, 16), (32, 32), (48, 48)])
     now = datetime.datetime.now(datetime.timezone(datetime.timedelta(hours=9))).isoformat(timespec='seconds')
     entries = []
     for p in posts:
