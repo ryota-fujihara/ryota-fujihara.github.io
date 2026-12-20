@@ -733,7 +733,12 @@ def build_site(src, out, site):
     shutil.copy(src / 'assets' / 'site.css', out / 'assets' / 'site.css')
     if site.get('ga4'):
         write(out / 'assets' / 'ga.js', "window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}"
-              f"gtag('js',new Date());gtag('config','{site['ga4']}');\n")
+              f"gtag('js',new Date());gtag('config','{site['ga4']}');\n"
+              # 公式HPへのクリックを数える（キャリア相談・法人の方へ・そのほか）。2026/12/20
+              "document.addEventListener('click',function(e){var a=e.target.closest&&e.target.closest('a[href]');if(!a)return;"
+              "var u;try{u=new URL(a.href)}catch(_){return}if(u.hostname!=='www.sparkle-career.co.jp')return;"
+              "var n=u.pathname.indexOf('/contact/')===0?'hasshin_soudan_click':(u.pathname.indexOf('/for-companies/')===0?'hasshin_houjin_click':'hasshin_hp_click');"
+              "gtag('event',n,{link_url:a.href,link_text:(a.textContent||'').trim().slice(0,40),from_page:location.pathname,transport_type:'beacon'})});\n")
     if (src / 'assets' / 'img').exists():
         shutil.copytree(src / 'assets' / 'img', out / 'assets' / 'img', dirs_exist_ok=True)
     write(out / 'assets' / 'favicon.svg', FAVICON)
