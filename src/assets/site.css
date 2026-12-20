@@ -259,3 +259,5 @@ img{max-width:100%}
 .body .faq-q{display:flex;gap:.6em;align-items:baseline;font-size:1.06rem;line-height:1.7;font-weight:700;margin:2.2em 0 .5em;word-break:keep-all;overflow-wrap:anywhere}
 .body .faq-q .q{flex:none;color:var(--gold-ink);font-size:1.15em}
 .body .faq-q + p{margin-top:0}
+/* 表紙の縦書きの幅：2行ぶん（行の高さ1.72×2）を明示。iPhoneの一部の画面で枠が細くなり、文字がはみ出すのを防ぐ */
+.hero-q{width:3.44em;min-width:3.44em}
