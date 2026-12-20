@@ -185,7 +185,23 @@ def to_html(body):
     h = re.sub(r'<p>(.*?)</p>', mark, h, flags=re.S)
     h = re.sub(r'<h2>([^<]*)</h2>', lambda m: f'<h2>{ph(html.unescape(m.group(1)))}</h2>', h)
     h = re.sub(r'<a href="(https?://[^"]+)"', r'<a href="\1" rel="noopener"', h)
+    h = re.sub(r'<h3>Q\.\s*([^<]*)</h3>', lambda m: f'<h3 class="faq-q"><span class="q">Q</span>{ph(html.unescape(m.group(1)))}</h3>', h)
     return h
+
+
+def faq_items(md):
+    """本文の「## よくある質問」の中の「### Q. 〜」と、その下の答えを取り出す（構造化データ用）。"""
+    m = re.search(r'^## よくある質問\s*$(.*?)(?=^## |\Z)', md, flags=re.M | re.S)
+    if not m:
+        return []
+    items = []
+    for q in re.finditer(r'^### Q\.\s*(.+?)\s*$(.*?)(?=^### |\Z)', m.group(1), flags=re.M | re.S):
+        ans = re.sub(r'\[([^\]]+)\]\([^)]+\)', r'\1', q.group(2))
+        ans = re.sub(r'[*_`]', '', ans)
+        ans = re.sub(r'\s+', '', ans.strip()) if re.search(r'[\u3040-\u30ff\u4e00-\u9fff]', ans) else ans.strip()
+        if ans:
+            items.append((q.group(1).strip(), ans))
+    return items
 
 
 def plain_len(h):
@@ -636,9 +652,15 @@ def build_site(src, out, site):
             {'@type': 'ListItem', 'position': 1, 'name': site['name'], 'item': f'{base}/'},
             {'@type': 'ListItem', 'position': 2, 'name': '記事', 'item': f'{base}/blog/'},
             {'@type': 'ListItem', 'position': 3, 'name': p['title'], 'item': f'{base}{path}'}]}
+        lds = [ld, crumb]
+        faq = faq_items(p['md'])
+        if faq:
+            lds.append({'@context': 'https://schema.org', '@type': 'FAQPage', 'inLanguage': 'ja', 'url': f'{base}{path}',
+                        'mainEntity': [{'@type': 'Question', 'name': q,
+                                        'acceptedAnswer': {'@type': 'Answer', 'text': a}} for q, a in faq]})
         write(out / 'blog' / p['slug'] / 'index.html',
               layout(ctx, title=f'{p["title"]}｜{site["title"]}', desc=p['excerpt'], path=path,
-                     main=post_main(ctx, p, newer, older, related_posts(posts, p, newer, older)), current='blog', jsonld=(ld, crumb), og_type='article', og=og))
+                     main=post_main(ctx, p, newer, older, related_posts(posts, p, newer, older)), current='blog', jsonld=tuple(lds), og_type='article', og=og))
     if 'about' in pages and not pages['about']['draft']:
         pg = pages['about']
         prof = {'@context': 'https://schema.org', '@type': 'ProfilePage', 'url': f'{base}/about/', 'inLanguage': 'ja',

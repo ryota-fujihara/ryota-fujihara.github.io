@@ -255,3 +255,7 @@ img{max-width:100%}
 /* 写真に、朝の日差しのような暖かい光を少しだけ */
 .cover-pic{position:relative}
 .cover-pic::after{content:"";position:absolute;inset:0;pointer-events:none;background:radial-gradient(120% 90% at 85% 8%,rgba(255,214,140,.38),rgba(255,214,140,0) 60%),linear-gradient(180deg,rgba(255,236,200,.10),rgba(255,236,200,0))}
+/* よくある質問 */
+.body .faq-q{display:flex;gap:.6em;align-items:baseline;font-size:1.06rem;line-height:1.7;font-weight:700;margin:2.2em 0 .5em;word-break:keep-all;overflow-wrap:anywhere}
+.body .faq-q .q{flex:none;color:var(--gold-ink);font-size:1.15em}
+.body .faq-q + p{margin-top:0}
