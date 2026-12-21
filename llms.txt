@@ -9,7 +9,7 @@
 
 ## この場所について
 - [藤原亮太について](https://ryota.sparkle-career.co.jp/about/): 藤原亮太（ふじはら りょうた）のプロフィール。大阪の介護専門の転職エージェント、スパークルキャリア株式会社を2021年に創業した代表取締役です。企業理念は「いのちのきらめきを引き出す」。経営者としての歩みと考えを書いています。
-- [記事の一覧](https://ryota.sparkle-career.co.jp/blog/): 54本
+- [記事の一覧](https://ryota.sparkle-career.co.jp/blog/): 55本
 - [全文（AI向け）](https://ryota.sparkle-career.co.jp/llms-full.txt): すべての記事の本文
 
 ## はじめての方へ
@@ -19,11 +19,12 @@
 
 ## テーマ
 - [経営の判断](https://ryota.sparkle-career.co.jp/blog/theme/keiei/): 4本
-- [会社の考え方](https://ryota.sparkle-career.co.jp/blog/theme/kangaekata/): 30本
+- [会社の考え方](https://ryota.sparkle-career.co.jp/blog/theme/kangaekata/): 31本
 - [人材業界](https://ryota.sparkle-career.co.jp/blog/theme/jinzai-gyokai/): 14本
 - [代表の歩み](https://ryota.sparkle-career.co.jp/blog/theme/ayumi/): 6本
 
 ## 記事
+- [内定を伝えるとき、私が最後に書くこと。選ぶのは、その人自身です](https://ryota.sparkle-career.co.jp/blog/erabu-no-wa-anata/): 仲間に内定を伝えるとき、私は最後に「この決断は、誰かの期待に応えるためではなく、自分の価値観で選んでほしい」と書くと決めています。お客様に約束していることを、会社の仲間を迎えるときにも守るためです。（会社の考え方・2026-12-21）
 - [転職エージェントの断り方。断られる側の私が、断っていいと言う理由](https://ryota.sparkle-career.co.jp/blog/kotowarikata/): 嫌われたくない、申し訳ない。介護で働く人ほど、転職エージェントを断れないと私は感じています。断られる側の代表として、断っていい理由と、うれしい断り方、離れていいサインを書きました。（人材業界・2026-12-21）
 - [AIの時代も、問われるのはリーダーシップ](https://ryota.sparkle-career.co.jp/blog/ai-leadership/): AIで時代が変わった、と最近強く感じています。それでも変わらないものがある。何をAIに任せ、何を自分で持つかを決める力。いつの時代も、問われるのはリーダーシップです。（経営の判断・2026-12-20）
 - [自分の感覚を信じられないのは、頭が悪いからではない](https://ryota.sparkle-career.co.jp/blog/kankaku/): 違和感がある。もやもやする。なのに「自分は賢くないから」と打ち消してしまう。それは能力の問題ではなく、感覚・思考・感情・心がずれているだけだと私は考えています。（会社の考え方・2026-12-20）
