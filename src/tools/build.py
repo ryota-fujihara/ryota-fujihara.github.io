@@ -41,7 +41,30 @@ def phrases(text):
     joined = '\x01'.join(_PARSER.parse(str(text)))
     for w in KEEP:
         joined = re.sub('\x01?'.join(map(re.escape, w)), w, joined)
-    return [x for x in joined.split('\x01') if x]
+    out = []
+    for x in joined.split('\x01'):
+        if x:
+            out.extend(split_long(x))
+    return out
+
+
+SPLIT_AFTER = 'がをにはでもへ'
+
+
+def split_long(x, limit=10):
+    """budoux が切らない長いかたまり（「やりたいことがわからない」と など）を、助詞のあとで分ける。
+    分けないと、スマホで1行に収まらず、かっこだけが1行に残るなど、変な所で折り返す（2026/12/22）。"""
+    if len(x) <= limit:
+        return [x]
+    best = None
+    mid = len(x) / 2
+    for i in range(3, len(x) - 3):
+        if x[i - 1] in SPLIT_AFTER and x[i] not in '」』）、。' and x[i - 2] not in '「『（':
+            if best is None or abs(i - mid) < abs(best - mid):
+                best = i
+    if best is None:
+        return [x]
+    return split_long(x[:best], limit) + split_long(x[best:], limit)
 
 
 def ph(text):
