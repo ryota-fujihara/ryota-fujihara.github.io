@@ -9,7 +9,7 @@
 
 ## この場所について
 - [藤原亮太について](https://ryota.sparkle-career.co.jp/about/): 藤原亮太（ふじはら りょうた）のプロフィール。大阪の介護専門の転職エージェント、スパークルキャリア株式会社を2021年に創業した代表取締役です。企業理念は「いのちのきらめきを引き出す」。経営者としての歩みと考えを書いています。
-- [記事の一覧](https://ryota.sparkle-career.co.jp/blog/): 57本
+- [記事の一覧](https://ryota.sparkle-career.co.jp/blog/): 58本
 - [全文（AI向け）](https://ryota.sparkle-career.co.jp/llms-full.txt): すべての記事の本文
 
 ## はじめての方へ
@@ -20,10 +20,11 @@
 ## テーマ
 - [経営の判断](https://ryota.sparkle-career.co.jp/blog/theme/keiei/): 5本
 - [会社の考え方](https://ryota.sparkle-career.co.jp/blog/theme/kangaekata/): 32本
-- [人材業界](https://ryota.sparkle-career.co.jp/blog/theme/jinzai-gyokai/): 14本
+- [人材業界](https://ryota.sparkle-career.co.jp/blog/theme/jinzai-gyokai/): 15本
 - [代表の歩み](https://ryota.sparkle-career.co.jp/blog/theme/ayumi/): 6本
 
 ## 記事
+- [介護の人手不足は、「居場所」の問題でもある](https://ryota.sparkle-career.co.jp/blog/kaigo-hitodebusoku/): 介護の人手不足には、少子高齢化や給料など、施設だけではどうにもならない原因があります。それでも、人が残る職場と離れる職場がある。その違いの一つは、働く人が「ここにいていい」と思える居場所にあると、私は考えています。（人材業界・2026-12-24）
 - [会話と対話の違い。カウンセリングは、信頼をつくる対話の時間](https://ryota.sparkle-career.co.jp/blog/kaiwa-to-taiwa/): 会話は、言葉をやりとりすること。対話は、信頼関係を築くためのコミュニケーションです。相談したい人は、自分が何を相談したいのか分からないまま話しています。だから私たちのカウンセリングは、会話ではなく対話の時間にしています。（会社の考え方・2026-12-23）
 - [ノルマとは、課される数字。目標とは、自分で決めて宣言する数字](https://ryota.sparkle-career.co.jp/blog/norma-to-mokuhyo/): ノルマとは、誰かに課される数字。目標とは、自分で決めて宣言する数字です。数字とは、自分が手に入れたいものを形にしていくこと。「しないといけない」と感じた瞬間に、人はブロックがかかって動けなくなります。会社の目標の数字にも、一つずつ意味があります。（経営の判断・2026-12-22）
 - [内定を伝えるとき、私が最後に書くこと。選ぶのは、その人自身です](https://ryota.sparkle-career.co.jp/blog/erabu-no-wa-anata/): 仲間に内定を伝えるとき、私は最後に「この決断は、誰かの期待に応えるためではなく、自分の価値観で選んでほしい」と書くと決めています。お客様に約束していることを、会社の仲間を迎えるときにも守るためです。（会社の考え方・2026-12-21）
