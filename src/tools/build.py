@@ -357,8 +357,11 @@ def cover(ctx):
     cv = s.get('cover') or {}
     pic = picture(ctx, 'cover-m', cv.get('alt', ''), 1180, 991, cls='cover-pic', wide='cover-w', first=True) if cv else ''
     return (f'<section class="cover{"" if cv else " cover-plain"}">{pic}<div class="cover-body">'
-            f'<div class="shiori"><h1 class="hero-q">{q}</h1>{STAR.replace("endmark", "shiori-mark")}</div>'
-            f'<div class="intro"><p class="hero-lead">{ph(s["lead"])}</p>'
+            f'<div class="shiori"><p class="hero-q">{q}</p>{STAR.replace("endmark", "shiori-mark")}</div>'
+            # 大見出しは名前（「藤原亮太」で探した人と検索に、だれの場所かを最初に伝える。2026/12/26）
+            f'<div class="intro"><h1 class="hero-name">{esc(s["name"])}</h1>'
+            f'<p class="hero-who"><span>{esc(s["author"]["kana"])}</span><span>{esc(s["author"]["job"])}</span></p>'
+            f'<p class="hero-lead">{ph(s["lead"])}</p>'
             + (f'<p class="hero-rinen"><span class="hero-rinen-l">企業理念</span>{esc(s["rinen"])}</p>' if s.get('rinen') else '') +
             f'<p class="intro-links"><a class="btn" href="{ctx.url("blog")}">記事を読む</a>'
             f'<a class="btn btn-ghost" href="{ctx.url("about")}">プロフィール</a></p></div></div></section>')
@@ -631,6 +634,7 @@ def load(src, with_drafts):
     pages = {}
     for f in sorted((src / 'content' / 'pages').glob('*.md')):
         meta, body = read_doc(f)
+        meta['md'] = body
         meta['html'] = to_html(body)
         pages[meta['slug']] = meta
     return posts, pages
@@ -668,7 +672,7 @@ def build_site(src, out, site):
     face = src / 'assets' / 'img' / 'avatar.jpg'
     face = face if face.exists() and (site.get('photo') or {}).get('avatar') else None
     og_site = 'site' if make_og(out / 'assets' / 'og' / 'site.png', site, ''.join(site['question']), face=face) else ''
-    write(out / 'index.html', layout(ctx, title=site['title'], desc=site['description'], path='/',
+    write(out / 'index.html', layout(ctx, title=site['title'], desc=site.get('home_description') or site['description'], path='/',
                                      main=home_main(ctx, posts), jsonld=(who, web), og=og_site))
     # 記事の一覧にも構造化データを出す（どの記事が、いつ出たものかを、検索やAIが読み取れるように）
     blog_ld = {'@context': 'https://schema.org', '@type': 'Blog', '@id': f'{base}/blog/#blog',
@@ -745,8 +749,15 @@ def build_site(src, out, site):
         about_crumb = {'@context': 'https://schema.org', '@type': 'BreadcrumbList', 'itemListElement': [
             {'@type': 'ListItem', 'position': 1, 'name': site['name'], 'item': f'{base}/'},
             {'@type': 'ListItem', 'position': 2, 'name': pg['title'], 'item': f'{base}/about/'}]}
+        about_lds = [prof, about_crumb]
+        if pg.get('updated'):
+            prof['dateModified'] = pg['updated']
+        if faq_items(pg['md']):
+            about_lds.append({'@context': 'https://schema.org', '@type': 'FAQPage', 'inLanguage': 'ja', 'url': f'{base}/about/',
+                              'mainEntity': [{'@type': 'Question', 'name': q, 'acceptedAnswer': {'@type': 'Answer', 'text': a}}
+                                             for q, a in faq_items(pg['md'])]})
         write(out / 'about' / 'index.html', layout(ctx, title=f'{pg["title"]}｜{site["role"]}', desc=pg['excerpt'],
-                                                   path='/about/', main=page_main(ctx, pg, posts), current='about', jsonld=(prof, about_crumb),
+                                                   path='/about/', main=page_main(ctx, pg, posts), current='about', jsonld=tuple(about_lds),
                                                    og_type='profile', og=og_site))
     write(out / '404.html', layout(ctx, title=f'ページが見つかりません｜{site["title"]}', desc=site['description'], path='/404.html', noindex=True,
                                    main='<div class="pagehead wrap"><h1>ページが見つかりません</h1></div>'
@@ -786,6 +797,8 @@ def build_site(src, out, site):
     if (out / 'about' / 'index.html').exists():
         urls.append(f'{base}/about/')
     last = {f'{base}/blog/{p["slug"]}/': (p.get('updated') or p['date']) for p in posts}
+    if pages.get('about', {}).get('updated'):
+        last[f'{base}/about/'] = pages['about']['updated']
     # 表紙・一覧・テーマ別の一覧にも、いちばん新しい記事の日付を「最後に変わった日」として付ける（2026/12/20）
     if posts:
         newest = max(last.values())
