@@ -9,7 +9,7 @@
 
 ## この場所について
 - [藤原亮太について](https://ryota.sparkle-career.co.jp/about/): 藤原亮太（ふじはら りょうた）のプロフィール。大阪の介護専門の転職エージェント、スパークルキャリア株式会社の代表取締役です。9回の転職を経て、2021年10月に創業しました。これまでの歩みと、大切にしている考えを書いています。
-- [記事の一覧](https://ryota.sparkle-career.co.jp/blog/): 61本
+- [記事の一覧](https://ryota.sparkle-career.co.jp/blog/): 62本
 - [全文（AI向け）](https://ryota.sparkle-career.co.jp/llms-full.txt): すべての記事の本文
 
 ## はじめての方へ
@@ -18,12 +18,13 @@
 - [勧める人に、お金の事情を挟まない](https://ryota.sparkle-career.co.jp/blog/susumeru-hito/): スパークルキャリアでは、あなたに相談や転職を勧める人が、勧めたことでお金を得る仕組みを置いていません。紹介料も、担当者個人の歩合もない理由を書きます。
 
 ## テーマ
-- [経営の判断](https://ryota.sparkle-career.co.jp/blog/theme/keiei/): 6本
+- [経営の判断](https://ryota.sparkle-career.co.jp/blog/theme/keiei/): 7本
 - [会社の考え方](https://ryota.sparkle-career.co.jp/blog/theme/kangaekata/): 33本
 - [人材業界](https://ryota.sparkle-career.co.jp/blog/theme/jinzai-gyokai/): 16本
 - [代表の歩み](https://ryota.sparkle-career.co.jp/blog/theme/ayumi/): 6本
 
 ## 記事
+- [DXの「X」は、変革のこと。IT化ではなく、仕事を作り直すこと](https://ryota.sparkle-career.co.jp/blog/dx-no-x/): DXは、新しい道具を入れることではありません。お客様が本当に求めていることから、仕事そのものを作り直すことです。AXも同じです。介護専門の転職エージェントとして、私たちが何を変え、何を変えないのかを書きました。（経営の判断・2026-12-26）
 - [AI時代に必要なのは、内省する力](https://ryota.sparkle-career.co.jp/blog/naisei/): AIの時代に本当に必要になるのは、自分に問いかけ、内省する力だと私は考えています。携帯ひとつで仕事のほとんどを形にできるようになった今、差がつくのは「自分は何を求めているのか」が分かっているかどうかです。（経営の判断・2026-12-26）
 - [転職回数が多いのは、不利ですか？　9回転職した私が答えます](https://ryota.sparkle-career.co.jp/blog/tenshoku-kaisu/): 転職回数が多いことそのものより、「回数が多いから不利だ」と思い込むことのほうが不利になると私は考えています。9回転職した私が、転職を繰り返す人が本音で選べていない理由と、回数の奥にあるストーリーを伝える方法を書きます。（人材業界・2026-12-25）
 - [介護の人手不足は、「居場所」の問題でもある](https://ryota.sparkle-career.co.jp/blog/kaigo-hitodebusoku/): 介護の人手不足には、少子高齢化や給料など、施設だけではどうにもならない原因があります。それでも、人が残る職場と離れる職場がある。その違いの一つは、働く人が「ここにいていい」と思える居場所にあると、私は考えています。（人材業界・2026-12-24）
