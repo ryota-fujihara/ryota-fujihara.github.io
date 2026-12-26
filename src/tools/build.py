@@ -613,6 +613,11 @@ def person_ld(s):
     # プロフィールのページを、この人の説明のページとして結ぶ（2026/12/20）
     who['mainEntityOfPage'] = f'{base}/about/'
     who['knowsLanguage'] = 'ja'
+    # 第三者が書いた取材記事を、この人についての記事として結ぶ（site.json の "interviews"。2026/12/26）
+    if s.get('interviews'):
+        who['subjectOf'] = [{'@type': 'Article', 'headline': x['name'], 'url': x['url'],
+                             'publisher': {'@type': 'Organization', 'name': x['publisher']},
+                             **({'datePublished': x['date']} if x.get('date') else {})} for x in s['interviews']]
     return who
 
 
