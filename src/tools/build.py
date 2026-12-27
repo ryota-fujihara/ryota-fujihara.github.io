@@ -163,6 +163,8 @@ def guard(out):
         # アクセス解析の2行だけは許す（中身を書かない読み込みだけ。ほかのプログラムがあれば今までどおり止める）
         body = re.sub(r'<script async src="https://www\.googletagmanager\.com/gtag/js\?id=G-[A-Z0-9]+"></script>\n?', '', body)
         body = body.replace('<script src="/assets/ga.js"></script>', '')
+        # 動画の枠の1行だけは許す（YouTubeの、履歴を残さない住所の再生画面だけ。ほかの埋め込みがあれば今までどおり止める。2026/12/26）
+        body = re.sub(r'<iframe class="video-frame" src="https://www\.youtube-nocookie\.com/embed/[A-Za-z0-9_-]{11}\?rel=0&amp;playsinline=1" [^<>]*></iframe>', '', body)
         for pat, why in ((r'<script', 'プログラム（script）がある'), (r'\son[a-z]+\s*=', 'on〜= の指定がある'),
                          (r'javascript:', 'javascript: の住所がある'), (r'<(iframe|object|embed|form)\b', '埋め込み・フォームがある')):
             if re.search(pat, body, re.I):
@@ -315,6 +317,21 @@ def footer(ctx):
             f'<p class="copy">© {year} 藤原亮太</p></div></footer>')
 
 
+def video_card(ctx, v):
+    """相談の案内の中に置く動画（site.json の "connect" の "video"）。
+    YouTubeの本物の再生画面をそのまま置く（ひと目でYouTubeの動画だと分かるように。2026/12/26）。
+    画面の近くまで読み進めたときにだけ読み込むので、ページのはじめの表示は重くならない。"""
+    if not v or not v.get('id'):
+        return ''
+    vid = esc(v['id'])
+    length = f'（{esc(v["length"])}）' if v.get('length') else ''
+    label = f'動画：{esc(v["title"])}{length}'
+    return (f'<div class="video"><iframe class="video-frame" src="{VIDEO_HOST}/embed/{vid}?rel=0&amp;playsinline=1" '
+            f'title="{label}" loading="lazy" allow="encrypted-media; picture-in-picture; fullscreen" allowfullscreen></iframe>'
+            f'<p class="video-cap"><span class="video-t">{esc(v["title"])}<span class="video-len">{length}</span></span>'
+            f'<span class="video-n">{ph(v["note"])}</span></p></div>')
+
+
 def connect(ctx):
     """読んだ人を、スパークルキャリア（相談の入口）へつなぐ案内。"""
     s, c = ctx.site, ctx.site['company']
@@ -322,6 +339,7 @@ def connect(ctx):
     if not k:
         return ''
     return (f'<aside class="connect"><h2 class="label">{esc(k["label"])}</h2><p class="connect-lead">{ph(k["lead"])}</p>'
+            f'{video_card(ctx, k.get("video"))}'
             f'<p class="connect-links"><a class="btn" href="{esc(c["contact"])}" rel="noopener">{esc(k["career"])}</a>'
             f'<a class="btn btn-ghost" href="{esc(c["for_companies"])}" rel="noopener">{esc(k["company"])}</a>'
             f'<a class="more" href="{esc(c["url"])}" rel="noopener">{esc(k["site"])}</a></p></aside>')
@@ -487,7 +505,7 @@ def post_main(ctx, p, newer, older, rel=()):
     body = p['html']
     if ctx.preview:
         body = re.sub(r'href="/blog/([a-z0-9-]+)/"', r'href="#post-\1"', body)
-    return f'<article class="post wrap">{head}<div class="body">{body}</div>{STAR}{dates_end}{author}{rel_html}{connect(ctx)}{pager}</article>'
+    return f'<article class="post wrap">{head}<div class="body">{body}</div>{STAR}{dates_end}{author}{connect(ctx)}{rel_html}{pager}</article>'
 
 
 def page_main(ctx, pg, posts=()):
@@ -504,12 +522,22 @@ CSP = ("default-src 'none'; style-src 'self' https://fonts.googleapis.com; font-
 GA_HOSTS = ('https://www.googletagmanager.com', 'https://*.google-analytics.com', 'https://*.analytics.google.com')
 
 
+VIDEO_HOST = 'https://www.youtube-nocookie.com'
+
+
+def has_video(site):
+    return bool(((site.get('connect') or {}).get('video') or {}).get('id'))
+
+
 def csp(site):
+    # 動画を置くときだけ、YouTubeの再生画面（履歴を残さない住所）を枠の中に読み込めるようにする（2026/12/26）
+    frame = f"; frame-src {VIDEO_HOST}" if has_video(site) else ''
     if not site.get('ga4'):
-        return CSP
+        return CSP + frame
     g = ' '.join(GA_HOSTS)
     return (CSP.replace("img-src 'self' data:", f"img-src 'self' data: {g}")
-            + f"; script-src 'self' https://www.googletagmanager.com; connect-src {g}")
+            + f"; script-src 'self' https://www.googletagmanager.com; connect-src {g}{frame}")
+
 
 
 def ga_tags(site):

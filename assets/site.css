@@ -169,6 +169,14 @@ img{max-width:100%}
 .wide>.connect{margin-top:64px}
 .connect-lead{margin:0;font-size:.95rem;line-height:1.95;color:var(--text)}
 .connect-links{display:flex;flex-wrap:wrap;align-items:center;gap:12px 14px;margin:18px 0 0}
+/* 相談の案内の中の動画。はじめは写真1枚で、押されたら再生画面に替わる（2026/12/26） */
+.video{margin:20px 0 0;display:grid;gap:12px}
+.video-frame{display:block;width:100%;aspect-ratio:16/9;border:0;border-radius:14px;overflow:hidden;background:var(--night);box-shadow:0 18px 30px -20px rgba(30,45,61,.55)}
+.video-cap{margin:0;display:grid;gap:2px}
+.video-t{font-family:var(--gothic);font-weight:700;color:var(--ink);font-size:.98rem;letter-spacing:.06em;line-height:1.6}
+.video-len{font-weight:500;color:var(--sub);font-size:.84rem;letter-spacing:.02em;margin-left:.2em;white-space:nowrap}
+.video-n{font-size:.88rem;line-height:1.85;color:var(--text);word-break:keep-all;overflow-wrap:anywhere}
+@media (min-width:768px){.video{grid-template-columns:minmax(0,300px) minmax(0,1fr);align-items:center;gap:22px}}
 @media (min-width:768px){.author{padding:28px 30px 26px}.connect{padding:30px 32px 32px}}
 .pager{display:grid;grid-template-columns:1fr 1fr;gap:24px;margin-top:56px;font-size:.92rem;line-height:1.8}
 .pager a{text-decoration:none;display:block}
