@@ -297,7 +297,10 @@ def header(ctx, current=''):
     return (f'{skip}<header class="site-head"><a class="site-brand" href="{ctx.url("home")}">'
             f'<span class="site-name">{esc(s["name"])}</span><span class="site-role">{esc(s["role"])}</span></a>'
             f'<nav class="site-nav" aria-label="このサイトの案内">{nav("blog", "記事")}{nav("about", "プロフィール")}'
-            f'<a href="{esc(s["company"]["url"])}" rel="noopener">公式HP</a></nav></header>')
+            f'<a class="nav-hp" href="{esc(s["company"]["url"])}" rel="noopener">公式HP</a>'
+            # 相談の入口を、どのページのいちばん上にも置く（2026/12/27）。スマホでは「公式HP」を上の案内から外す（site.css）
+            + (f'<a class="nav-cta" href="{esc(s["company"]["contact"])}" rel="noopener">{esc(s["soudan"]["nav"])}</a>' if s.get('soudan') else '')
+            + '</nav></header>')
 
 
 def footer(ctx):
@@ -340,6 +343,7 @@ def connect(ctx):
         return ''
     return (f'<aside class="connect"><h2 class="label">{esc(k["label"])}</h2><p class="connect-lead">{ph(k["lead"])}</p>'
             f'{video_card(ctx, k.get("video"))}'
+            + (f'<p class="connect-proof"><a href="{esc(s["proof"]["items"][0]["url"])}" rel="noopener">{esc(s["proof"]["review_line"])}</a></p>' if s.get('proof') else '') +
             f'<p class="connect-links"><a class="btn" href="{esc(c["contact"])}" rel="noopener">{esc(k["career"])}</a>'
             f'<a class="btn btn-ghost" href="{esc(c["for_companies"])}" rel="noopener">{esc(k["company"])}</a>'
             f'<a class="more" href="{esc(c["url"])}" rel="noopener">{esc(k["site"])}</a></p></aside>')
@@ -374,15 +378,42 @@ def cover(ctx):
     q = ''.join(f'<span>{esc(x)}</span>' for x in s['question'])
     cv = s.get('cover') or {}
     pic = picture(ctx, 'cover-m', cv.get('alt', ''), 1180, 991, cls='cover-pic', wide='cover-w', first=True) if cv else ''
+    # 名前の横に顔写真（丸）。出す・出さないは site.json の "photo" の "cover_face"（2026/12/27、亮太さんの「はい」）
+    face = (f'<img class="hero-face" src="{img(ctx, "avatar.jpg")}" alt="藤原亮太の顔写真" width="96" height="96" decoding="async">'
+            if (s.get('photo') or {}).get('cover_face') else '')
     return (f'<section class="cover{"" if cv else " cover-plain"}">{pic}<div class="cover-body">'
             f'<div class="shiori"><p class="hero-q">{q}</p>{STAR.replace("endmark", "shiori-mark")}</div>'
             # 大見出しは名前（「藤原亮太」で探した人と検索に、だれの場所かを最初に伝える。2026/12/26）
-            f'<div class="intro"><h1 class="hero-name">{esc(s["name"])}</h1>'
-            f'<p class="hero-who"><span>{esc(s["author"]["kana"])}</span><span>{esc(s["author"]["job"])}</span></p>'
+            f'<div class="intro"><div class="hero-id">{face}<div class="hero-id-t"><h1 class="hero-name">{esc(s["name"])}</h1>'
+            f'<p class="hero-kana">{esc(s["author"]["kana"])}</p></div></div>'
+            f'<p class="hero-who"><span>{esc(s["author"]["job"])}</span></p>'
             f'<p class="hero-lead">{ph(s["lead"])}</p>'
             + (f'<p class="hero-rinen"><span class="hero-rinen-l">企業理念</span>{esc(s["rinen"])}</p>' if s.get('rinen') else '') +
             f'<p class="intro-links"><a class="btn" href="{ctx.url("blog")}">記事を読む</a>'
             f'<a class="btn btn-ghost" href="{ctx.url("about")}">プロフィール</a></p></div></div></section>')
+
+
+def proof(ctx):
+    """表紙の下に置く、会社の裏づけ（口コミ・実績・取材）。数字は site.json の "proof"。時点を必ず添え、月初の点検で数字を確かめる。"""
+    k = ctx.site.get('proof')
+    if not k:
+        return ''
+    lis = ''.join(f'<li><a href="{esc(x["url"])}"' + (' rel="noopener"' if x["url"].startswith('http') else '') + '>'
+                  f'<span class="pf-l">{esc(x["label"])}</span>'
+                  f'<span class="pf-n">{esc(x["num"])}<small>{esc(x["unit"])}</small></span>'
+                  f'<span class="pf-s">{"".join("<span>" + esc(n) + "</span>" for n in x["note"])}</span></a></li>' for x in k['items'])
+    return f'<section class="proof wide"><h2 class="label">{esc(k["label"])}</h2><ul>{lis}</ul></section>'
+
+
+def soudan_mid(ctx):
+    """記事の途中に置く、静かな相談の案内（よくある質問の手前。無ければ「だから、こう決めた」の手前）。文は site.json の "soudan"。"""
+    s, c = ctx.site, ctx.site['company']
+    k = s.get('soudan')
+    if not k:
+        return ''
+    return (f'<aside class="soudan-mid"><p class="sm-lead">{ph(k["mid_lead"])}</p>'
+            f'<p class="sm-links"><a class="btn" href="{esc(c["contact"])}" rel="noopener">{esc(k["mid_btn"])}</a>'
+            f'<a class="more" href="{esc(c["for_companies"])}" rel="noopener">{esc(k["mid_company"])}</a></p></aside>')
 
 
 def first_line(p):
@@ -402,6 +433,8 @@ def start_list(ctx, posts):
 
 def home_main(ctx, posts):
     out = [cover(ctx)]
+    if not ctx.preview and proof(ctx):
+        out.append(proof(ctx))
     if posts and start_list(ctx, posts):
         out.append(start_list(ctx, posts))
     if not posts:
@@ -503,6 +536,14 @@ def post_main(ctx, p, newer, older, rel=()):
                         f'<span class="s">{esc(x["theme"])}</span></a></li>' for x in rel)
         rel_html = f'<nav class="related" aria-label="あわせて読みたい"><h2 class="label">あわせて読みたい</h2><ul>{items}</ul></nav>'
     body = p['html']
+    mid = soudan_mid(ctx)
+    if mid:
+        hs = [(m.start(), re.sub(r'<[^>]+>', '', m.group(0))) for m in re.finditer(r'<h2[^>]*>.*?</h2>', body, re.S)]
+        at = next((i for i, x in hs if 'よくある質問' in x), None)
+        if at is None:
+            at = next((i for i, x in hs if 'だから、こう決めた' in x), None)
+        if at is not None:
+            body = body[:at] + mid + body[at:]
     if ctx.preview:
         body = re.sub(r'href="/blog/([a-z0-9-]+)/"', r'href="#post-\1"', body)
     return f'<article class="post wrap">{head}<div class="body">{body}</div>{STAR}{dates_end}{author}{connect(ctx)}{rel_html}{pager}</article>'
@@ -595,7 +636,7 @@ def layout(ctx, *, title, desc, path, main, current='', jsonld=(), og_type='webs
 <meta name="description" content="{esc(desc)}">
 <meta name="author" content="{esc(s['author']['name'])}">
 <link rel="canonical" href="{base}{path}">
-<meta property="og:site_name" content="{esc(s['title'])}">
+<meta property="og:site_name" content="{esc(s.get('site_name') or s['title'])}">
 <meta property="og:title" content="{esc(title)}">
 <meta property="og:description" content="{esc(desc)}">
 <meta property="og:type" content="{og_type}">
@@ -622,7 +663,7 @@ def layout(ctx, *, title, desc, path, main, current='', jsonld=(), og_type='webs
 def person_ld(s):
     base = s['base_url'].rstrip('/')
     who = {'@context': 'https://schema.org', '@type': 'Person', '@id': f'{base}/#person',
-           'name': s['author']['name'], 'alternateName': [s['author']['kana'], s['author']['name'].replace(' ', '')], 'jobTitle': '代表取締役',
+           'name': s['author']['name'], 'alternateName': [s['author']['kana'], s['author']['name'].replace(' ', '')] + list(s['author'].get('alt_names') or []), 'jobTitle': '代表取締役',
            'workLocation': {'@type': 'Place', 'name': '大阪'},
            'worksFor': {'@type': 'Organization', 'name': s['company']['name'], 'url': s['company']['url']},
            'description': f"{s['author']['job']}。{s['author']['bio']}",
@@ -698,20 +739,22 @@ def build_site(src, out, site):
     posts, pages = load(src, with_drafts=False)
     base = site['base_url'].rstrip('/')
     who = person_ld(site)
-    web = {'@context': 'https://schema.org', '@type': 'WebSite', '@id': f'{base}/#website', 'name': site['title'], 'url': f'{base}/',
+    # 検索結果に出るサイトの名前（Googleは表紙の WebSite の name を見る）。短い名前を name に、ほかの呼び方を alternateName に（2026/12/27）
+    web = {'@context': 'https://schema.org', '@type': 'WebSite', '@id': f'{base}/#website', 'name': site.get('site_name') or site['title'],
+           **({'alternateName': site['site_alt']} if site.get('site_alt') else {}), 'url': f'{base}/',
            'description': site['description'], 'inLanguage': 'ja', 'author': {'@id': who['@id']}, 'publisher': {'@id': who['@id']}}
     if out.exists():
         shutil.rmtree(out)
     face = src / 'assets' / 'img' / 'avatar.jpg'
     face = face if face.exists() and (site.get('photo') or {}).get('avatar') else None
     og_site = 'site' if make_og(out / 'assets' / 'og' / 'site.png', site, ''.join(site['question']), face=face) else ''
-    write(out / 'index.html', layout(ctx, title=site['title'], desc=site.get('home_description') or site['description'], path='/',
+    write(out / 'index.html', layout(ctx, title=site.get('home_title') or site['title'], desc=site.get('home_description') or site['description'], path='/',
                                      main=home_main(ctx, posts), jsonld=(who, web), og=og_site))
     # 記事の一覧にも構造化データを出す（どの記事が、いつ出たものかを、検索やAIが読み取れるように）
     blog_ld = {'@context': 'https://schema.org', '@type': 'Blog', '@id': f'{base}/blog/#blog',
                'name': f'記事｜{site["title"]}', 'description': site['description'], 'url': f'{base}/blog/', 'inLanguage': 'ja',
                'author': {'@id': who['@id'], '@type': 'Person', 'name': site['author']['name'], 'url': f'{base}/about/'},
-               'publisher': {'@id': who['@id']}, 'isPartOf': {'@type': 'WebSite', 'name': site['title'], 'url': f'{base}/'},
+               'publisher': {'@id': who['@id']}, 'isPartOf': {'@type': 'WebSite', 'name': site.get('site_name') or site['title'], 'url': f'{base}/'},
                'blogPost': [{'@type': 'BlogPosting', 'headline': p['title'], 'url': f'{base}/blog/{p["slug"]}/',
                              'datePublished': p['date'], 'dateModified': p.get('updated') or p['date']} for p in posts]}
     blog_crumb = {'@context': 'https://schema.org', '@type': 'BreadcrumbList', 'itemListElement': [
@@ -731,7 +774,7 @@ def build_site(src, out, site):
         tdesc = f'大阪の介護専門の転職エージェント、スパークルキャリアの代表・藤原亮太が「{theme}」について書いた記事の一覧です（{len(mine)}本）。' + THEME_DESC.get(theme, '')
         t_ld = {'@context': 'https://schema.org', '@type': 'CollectionPage', 'name': f'{theme}｜{site["title"]}',
                 'url': f'{base}{tpath}', 'inLanguage': 'ja', 'description': tdesc, 'about': theme,
-                'author': {'@id': who['@id']}, 'isPartOf': {'@type': 'WebSite', 'name': site['title'], 'url': f'{base}/'},
+                'author': {'@id': who['@id']}, 'isPartOf': {'@type': 'WebSite', 'name': site.get('site_name') or site['title'], 'url': f'{base}/'},
                 'mainEntity': {'@type': 'ItemList', 'numberOfItems': len(mine), 'itemListElement': [
                     {'@type': 'ListItem', 'position': i + 1, 'url': f'{base}/blog/{p["slug"]}/', 'name': p['title']}
                     for i, p in enumerate(mine)]}}
@@ -752,7 +795,7 @@ def build_site(src, out, site):
               'description': p['excerpt'], 'datePublished': p['date'], 'dateModified': p.get('updated') or p['date'],
               'inLanguage': 'ja', 'url': f'{base}{path}', 'mainEntityOfPage': f'{base}{path}',
               'author': {'@id': who['@id'], '@type': 'Person', 'name': site['author']['name'], 'url': f'{base}/about/'},
-              'publisher': {'@id': who['@id']}, 'isPartOf': {'@type': 'WebSite', 'name': site['title'], 'url': f'{base}/'},
+              'publisher': {'@id': who['@id']}, 'isPartOf': {'@type': 'WebSite', 'name': site.get('site_name') or site['title'], 'url': f'{base}/'},
               'articleSection': p['theme'], 'wordCount': plain_len(p['html']),
               'timeRequired': f'PT{p["minutes"]}M', 'isAccessibleForFree': True}
         if p.get('subtitle'):
