@@ -784,7 +784,10 @@ def build_site(src, out, site):
             {'@type': 'ListItem', 'position': 2, 'name': pg['title'], 'item': f'{base}/about/'}]}
         about_lds = [prof, about_crumb]
         if pg.get('updated'):
-            prof['dateModified'] = pg['updated']
+            # Googleのプロフィールページの決まりは「日付＋時刻＋時差」。日付だけだと Search Console に
+            # 「dateModified の日時値が無効」と出る（2026/12/27）。日付だけのときは日本時間の0時を足す
+            upd = str(pg['updated']).strip()
+            prof['dateModified'] = f'{upd}T00:00:00+09:00' if re.fullmatch(r'\d{4}-\d{2}-\d{2}', upd) else upd
         if faq_items(pg['md']):
             about_lds.append({'@context': 'https://schema.org', '@type': 'FAQPage', 'inLanguage': 'ja', 'url': f'{base}/about/',
                               'mainEntity': [{'@type': 'Question', 'name': q, 'acceptedAnswer': {'@type': 'Answer', 'text': a}}
