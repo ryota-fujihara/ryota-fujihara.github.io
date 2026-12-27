@@ -9,7 +9,7 @@
 
 ## この場所について
 - [藤原亮太について](https://ryota.sparkle-career.co.jp/about/): 藤原亮太（ふじはら りょうた）のプロフィール。大阪の介護専門の転職エージェント、スパークルキャリア株式会社の代表取締役です。9回の転職を経て、2021年10月に創業しました。これまでの歩みと、大切にしている考えを書いています。
-- [記事の一覧](https://ryota.sparkle-career.co.jp/blog/): 64本
+- [記事の一覧](https://ryota.sparkle-career.co.jp/blog/): 65本
 - [全文（AI向け）](https://ryota.sparkle-career.co.jp/llms-full.txt): すべての記事の本文
 
 ## はじめての方へ
@@ -21,9 +21,10 @@
 - [経営の判断](https://ryota.sparkle-career.co.jp/blog/theme/keiei/): 7本
 - [会社の考え方](https://ryota.sparkle-career.co.jp/blog/theme/kangaekata/): 34本
 - [人材業界](https://ryota.sparkle-career.co.jp/blog/theme/jinzai-gyokai/): 17本
-- [代表の歩み](https://ryota.sparkle-career.co.jp/blog/theme/ayumi/): 6本
+- [代表の歩み](https://ryota.sparkle-career.co.jp/blog/theme/ayumi/): 7本
 
 ## 記事
+- [仕事で評価されないと感じたら。現場から社長になった私が伝えたいこと](https://ryota.sparkle-career.co.jp/blog/hyoka-sarenai/): 「あの人は分かってくれない」「頑張っているのに認めてもらえない」。そう感じたときに、現場から社長になった私が伝えたいことを書きました。上の人は本当に分かっていないのか。売上や利益の話ばかりなのはなぜか。相手を変えるより自分から始める、自己理解の4つの問いです。（代表の歩み・2026-12-28）
 - [ケアマネは、なぜ報われにくいのか。辞めたいと思ったケアマネの方へ](https://ryota.sparkle-career.co.jp/blog/caremane/): ケアマネは介護に欠かせないのに、報われにくい仕事だと私は思っています。公正中立を守る立場と会社の売上のあいだに立ち、国家資格ではない資格で長い道のりを歩く。辞めたいと思ったら、大切にされる職場かを確かめてほしい。（人材業界・2026-12-27）
 - [年末の挨拶は、何のためにするのか。節目に「ありがとう」を言葉で届ける](https://ryota.sparkle-career.co.jp/blog/nenmatsu-no-aisatsu/): 年末の挨拶は、決まりだからするだけのものではありません。一年の節目に、お世話になった人を思い出し、ありがとうを言葉にして届けるためのものです。お歳暮や年賀状の始まりにもふれながら、年末年始の挨拶の本当の目的を書きました。（会社の考え方・2026-12-27）
 - [DXの「X」は、変革のこと。IT化ではなく、仕事を作り直すこと](https://ryota.sparkle-career.co.jp/blog/dx-no-x/): DXは、新しい道具を入れることではありません。お客様が本当に求めていることから、仕事そのものを作り直すことです。AXも同じです。介護専門の転職エージェントとして、私たちが何を変え、何を変えないのかを書きました。（経営の判断・2026-12-26）
