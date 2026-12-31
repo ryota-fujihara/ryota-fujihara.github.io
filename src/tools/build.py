@@ -20,8 +20,6 @@ KEEP = []  # 途中で折り返したくない言葉（site.json の keep_togeth
 STAR = ('<svg class="endmark" viewBox="0 0 64 64" aria-hidden="true"><path d="M32 4c2.2 17.4 10.6 25.8 28 28'
         '-17.4 2.2-25.8 10.6-28 28-2.2-17.4-10.6-25.8-28-28 17.4-2.2 25.8-10.6 28-28z"/></svg>')
 # 地は光白（#FAFBFF）。見た目の決まり「真っ白を地に使わない」に合わせる（2026/12/20 亮太さんがAを選んだ）
-FAVICON = ('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" fill="#FAFBFF"/>'
-           '<path fill="#1E2D3D" d="M32 4c2.2 17.4 10.6 25.8 28 28-17.4 2.2-25.8 10.6-28 28-2.2-17.4-10.6-25.8-28-28 17.4-2.2 25.8-10.6 28-28z"/></svg>')
 FONTS = ('<link rel="preconnect" href="https://fonts.googleapis.com">'
          '<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>'
          '<link href="https://fonts.googleapis.com/css2?family=Zen+Kaku+Gothic+New:wght@500;700&amp;family=Zen+Old+Mincho:wght@500;700&amp;display=swap" rel="stylesheet">')
@@ -714,19 +712,21 @@ def load(src, with_drafts):
     return posts, pages
 
 
-def touch_icon(dest, size=180):
-    """スマホのホーム画面に置いたときの印（ファビコンと同じ星の形）。2026/12/17。地は光白（2026/12/20）"""
-    import math
-    from PIL import Image, ImageDraw
-    k = 4
-    s = size * k
-    im = Image.new('RGB', (s, s), '#FAFBFF')
-    c, r = s / 2, s * 0.40
-    pts = [(c + r * math.copysign(abs(math.cos(a)) ** 3, math.cos(a)), c + r * math.copysign(abs(math.sin(a)) ** 3, math.sin(a)))
-           for a in (i * 2 * math.pi / 720 for i in range(720))]
-    ImageDraw.Draw(im).polygon(pts, fill='#1E2D3D')
+def touch_icon(mark, dest, size=180):
+    """ブラウザ・検索・ホーム画面に出る印（会社のロゴのS）。地は光白。2026/12/31"""
+    from PIL import Image
+    m = Image.open(mark).convert('RGBA')
+    im = Image.new('RGBA', m.size, '#FAFBFF')
+    im.alpha_composite(m)
     dest.parent.mkdir(parents=True, exist_ok=True)
-    im.resize((size, size), Image.LANCZOS).save(dest)
+    im.convert('RGB').resize((size, size), Image.LANCZOS).save(dest)
+
+
+def favicon_svg(png):
+    import base64
+    data = base64.b64encode(png.read_bytes()).decode('ascii')
+    return ('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 180 180">'
+            f'<image width="180" height="180" href="data:image/png;base64,{data}"/></svg>')
 
 
 def write(path, text):
@@ -854,8 +854,8 @@ def build_site(src, out, site):
               "gtag('event',n,{link_url:a.href,link_text:(a.textContent||'').trim().slice(0,40),from_page:location.pathname,transport_type:'beacon'})});\n")
     if (src / 'assets' / 'img').exists():
         shutil.copytree(src / 'assets' / 'img', out / 'assets' / 'img', dirs_exist_ok=True)
-    write(out / 'assets' / 'favicon.svg', FAVICON)
-    touch_icon(out / 'assets' / 'apple-touch-icon.png')
+    touch_icon(src / 'assets' / 'img' / 'mark.png', out / 'assets' / 'apple-touch-icon.png')
+    write(out / 'assets' / 'favicon.svg', favicon_svg(out / 'assets' / 'apple-touch-icon.png'))
     # /favicon.ico を見に来る古い仕組みのために、同じ印を置く（16・32・48。2026/12/20）
     from PIL import Image
     Image.open(out / 'assets' / 'apple-touch-icon.png').save(out / 'favicon.ico', sizes=[(16, 16), (32, 32), (48, 48)])
