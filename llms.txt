@@ -9,7 +9,7 @@
 
 ## この場所について
 - [藤原亮太について](https://ryota.sparkle-career.co.jp/about/): 藤原亮太（ふじはら りょうた）のプロフィール。大阪の介護専門の転職エージェント、スパークルキャリア株式会社の代表取締役です。9回の転職を経て、2021年10月に創業しました。これまでの歩みと、大切にしている考えを書いています。
-- [記事の一覧](https://ryota.sparkle-career.co.jp/blog/): 67本
+- [記事の一覧](https://ryota.sparkle-career.co.jp/blog/): 68本
 - [全文（AI向け）](https://ryota.sparkle-career.co.jp/llms-full.txt): すべての記事の本文
 
 ## はじめての方へ
@@ -18,12 +18,13 @@
 - [勧める人に、お金の事情を挟まない](https://ryota.sparkle-career.co.jp/blog/susumeru-hito/): スパークルキャリアでは、あなたに相談や転職を勧める人が、勧めたことでお金を得る仕組みを置いていません。紹介料も、担当者個人の歩合もない理由を書きます。
 
 ## テーマ
-- [経営の判断](https://ryota.sparkle-career.co.jp/blog/theme/keiei/): 7本
+- [経営の判断](https://ryota.sparkle-career.co.jp/blog/theme/keiei/): 8本
 - [会社の考え方](https://ryota.sparkle-career.co.jp/blog/theme/kangaekata/): 35本
 - [人材業界](https://ryota.sparkle-career.co.jp/blog/theme/jinzai-gyokai/): 17本
 - [代表の歩み](https://ryota.sparkle-career.co.jp/blog/theme/ayumi/): 8本
 
 ## 記事
+- [AIに相談してもいい？10か月、AIと話し続けた私の答え](https://ryota.sparkle-career.co.jp/blog/ai-ni-soudan/): AIに相談していい。ただ、最後の「はい」だけは自分で言う。今年の3月からほぼ毎日AIと話してきた介護専門の転職エージェントの代表が、AIに任せること、人と話すこと、自分で決めることの線引きを書きました。（経営の判断・2026-12-31）
 - [「仕事が向いてない」と思ったら。向いてないがあるなら、向いてるがある](https://ryota.sparkle-career.co.jp/blog/muitenai/): 仕事が向いてないと思ったら、辞めるか続けるかを決める前に、その奥の「本当はこうしたい」を聴いてみてください。音響の現場と営業で向いてないと感じた私の体験と、年末年始など気持ちが動きやすい季節の話を書きます。（会社の考え方・2026-12-31）
 - [仕事を辞めるタイミングはいつ？　9回転職した私が思う辞め時](https://ryota.sparkle-career.co.jp/blog/yamedoki/): 仕事を辞めるタイミングは、「自分はこう生きたい」と自分で決められたときだと私は思います。衝動で辞めた反省と、会社を立ち上げたときの経験。9回転職した私が、会社の辞め時に迷う人へ、年末に試してほしい3つの問いも書きます。（代表の歩み・2026-12-29）
 - [仕事で評価されないと感じたら。現場から社長になった私が伝えたいこと](https://ryota.sparkle-career.co.jp/blog/hyoka-sarenai/): 「あの人は分かってくれない」「頑張っているのに認めてもらえない」。そう感じたときに、現場から社長になった私が伝えたいことを書きました。上の人は本当に分かっていないのか。売上や利益の話ばかりなのはなぜか。相手を変えるより自分から始める、自己理解の4つの問いです。（代表の歩み・2026-12-28）
