@@ -218,8 +218,10 @@ def faq_items(md):
     m = re.search(r'^## よくある質問\s*$(.*?)(?=^## |\Z)', md, flags=re.M | re.S)
     if not m:
         return []
+    # 最後の答えに、記事の署名と、その下の出典が混ざらないようにする（2027/01/02）
+    faq = re.sub(r'\n\s*スパークルキャリア株式会社[ \u3000]*\n代表取締役.*\Z', '\n', m.group(1), flags=re.S)
     items = []
-    for q in re.finditer(r'^### Q\.\s*(.+?)\s*$(.*?)(?=^### |\Z)', m.group(1), flags=re.M | re.S):
+    for q in re.finditer(r'^### Q\.\s*(.+?)\s*$(.*?)(?=^### |\Z)', faq, flags=re.M | re.S):
         ans = re.sub(r'\[([^\]]+)\]\([^)]+\)', r'\1', q.group(2))
         ans = re.sub(r'[*_`]', '', ans)
         ans = re.sub(r'\s+', '', ans.strip()) if re.search(r'[\u3040-\u30ff\u4e00-\u9fff]', ans) else ans.strip()
@@ -404,7 +406,7 @@ def proof(ctx):
 
 
 def soudan_mid(ctx):
-    """記事の途中に置く、静かな相談の案内（よくある質問の手前。無ければ「だから、こう決めた」の手前）。文は site.json の "soudan"。"""
+    """記事の終わりに置く、静かな相談の案内（「だから、こう決めた」のあと、よくある質問の手前。無ければ「だから、こう決めた」の手前）。文は site.json の "soudan"。"""
     s, c = ctx.site, ctx.site['company']
     k = s.get('soudan')
     if not k:
