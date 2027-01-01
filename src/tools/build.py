@@ -406,7 +406,7 @@ def proof(ctx):
 
 
 def soudan_mid(ctx):
-    """記事の終わりに置く、静かな相談の案内（「だから、こう決めた」のあと、よくある質問の手前。無ければ「だから、こう決めた」の手前）。文は site.json の "soudan"。"""
+    """記事の終わりに置く、静かな相談の案内（「だから、こう決めた」のあと、よくある質問の手前。よくある質問が無ければ、本文のいちばん最後）。文は site.json の "soudan"。"""
     s, c = ctx.site, ctx.site['company']
     k = s.get('soudan')
     if not k:
@@ -540,8 +540,8 @@ def post_main(ctx, p, newer, older, rel=()):
     if mid:
         hs = [(m.start(), re.sub(r'<[^>]+>', '', m.group(0))) for m in re.finditer(r'<h2[^>]*>.*?</h2>', body, re.S)]
         at = next((i for i, x in hs if 'よくある質問' in x), None)
-        if at is None:
-            at = next((i for i, x in hs if 'だから、こう決めた' in x), None)
+        if at is None and any('だから、こう決めた' in x for i, x in hs):
+            at = len(body)  # よくある質問が無い記事は、結び（署名があればその後ろ）のあとに置く（2027/01/02）
         if at is not None:
             body = body[:at] + mid + body[at:]
     if ctx.preview:
