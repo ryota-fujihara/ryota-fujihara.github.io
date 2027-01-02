@@ -9,7 +9,7 @@
 
 ## この場所について
 - [藤原亮太について](https://ryota.sparkle-career.co.jp/about/): 藤原亮太（ふじはら りょうた）のプロフィール。大阪の介護専門の転職エージェント、スパークルキャリア株式会社の代表取締役です。9回の転職を経て、2021年10月に創業しました。これまでの歩みと、大切にしている考えを書いています。
-- [記事の一覧](https://ryota.sparkle-career.co.jp/blog/): 70本
+- [記事の一覧](https://ryota.sparkle-career.co.jp/blog/): 71本
 - [全文（AI向け）](https://ryota.sparkle-career.co.jp/llms-full.txt): すべての記事の本文
 
 ## はじめての方へ
@@ -21,9 +21,10 @@
 - [経営の判断](https://ryota.sparkle-career.co.jp/blog/theme/keiei/): 8本
 - [会社の考え方](https://ryota.sparkle-career.co.jp/blog/theme/kangaekata/): 36本
 - [人材業界](https://ryota.sparkle-career.co.jp/blog/theme/jinzai-gyokai/): 18本
-- [代表の歩み](https://ryota.sparkle-career.co.jp/blog/theme/ayumi/): 8本
+- [代表の歩み](https://ryota.sparkle-career.co.jp/blog/theme/ayumi/): 9本
 
 ## 記事
+- [部下の育て方に迷ったら。私を育ててくれた人が、してくれたこと](https://ryota.sparkle-career.co.jp/blog/buka-sodatekata/): 部下の育て方で大切なのは、言いにくいことを、相手を見放さずに伝えること。仕事のできなかった私は、そうやって育ててもらいました。部下に注意できず迷っている施設長やリーダーの方へ、育ててもらった側から書きます。（代表の歩み・2027-01-02）
 - [「転職エージェントがしつこい」と感じたら。熱心との違いは、誰のための電話か](https://ryota.sparkle-career.co.jp/blog/shitsukoi/): 転職エージェントがしつこいと感じるのは、電話の回数だけが理由ではありません。「自分のためではない」と伝わるからです。介護専門の転職エージェントの代表が、熱心な電話との違い、かける側の本音、見分け方と止めてもらう伝え方を書きます。（人材業界・2027-01-02）
 - [目標と目的の違い。目標の立て方は目的から](https://ryota.sparkle-career.co.jp/blog/mokuteki-to-mokuhyo/): 目的は「何のため」、目標はそのために達成すると自分で決めたことです。順番は目的が先。目標がないときの考え方を、高校受験の経験をもとに、大阪の介護専門の転職エージェント、スパークルキャリア代表の藤原亮太が書きます。（会社の考え方・2027-01-01）
 - [AIに相談してもいい？10か月、AIと話し続けた私の答え](https://ryota.sparkle-career.co.jp/blog/ai-ni-soudan/): AIに相談していい。ただ、最後の「はい」だけは自分で言う。今年の3月からほぼ毎日AIと話してきた介護専門の転職エージェントの代表が、AIに任せること、人と話すこと、自分で決めることの線引きを書きました。（経営の判断・2026-12-31）
